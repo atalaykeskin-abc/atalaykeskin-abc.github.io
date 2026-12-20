@@ -1,0 +1,21 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Atalay Keskin • Mühendislik Portföyü</title>
+<meta property="og:image" content="https://atalaykeskin-abc.github.io/katalog/1.jpg">
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#345461,#0c1f27 85%);color:#fff7e4;min-height:100svh;display:grid;place-content:center;justify-items:center;font:15px system-ui;gap:14px}a{color:#f6cc94;text-decoration:none}header,nav{display:flex;align-items:center;justify-content:space-between;width:100%}main{position:relative;width:min(92vw,calc(80svh - 134px),710px);aspect-ratio:4/5;perspective:1500px;box-shadow:3px 2px #a79880,5px 4px #ece0c6,7px 6px #a79880,0 29px 60px #0007;touch-action:pan-y pinch-zoom;cursor:grab;user-select:none}main:active{cursor:grabbing}img,section,section:after{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}section{transform-origin:left;backface-visibility:hidden}section:after{content:'';background:linear-gradient(90deg,#0009,transparent 20%,#fff5 58%,#0006);opacity:var(--o,0)}button{font:inherit;background:#ffffff10;border:1px solid #ffffff60;color:inherit;border-radius:24px;min-width:74px;padding:10px;cursor:pointer}button:disabled{opacity:.35}small{color:#d9e1df}nav{margin-top:6px}header a,nav button{font-size:14px}
+</style>
+<header><a href="/">Atalay Keskin</a><a href="Atalay-Keskin.pdf" download>PDF indir ↓</a></header>
+<main id="book"><img id="under" alt=""><section id="sheet"><img id="face" alt=""></section></main>
+<nav><button id="prev">‹ Geri</button><span id="num" aria-live="polite"></span><button id="next">İleri ›</button></nav>
+<small>Sayfayı sürükleyin veya yana kaydırın</small><a href="mailto:atalaykeskin@gmail.com">atalaykeskin@gmail.com</a>
+<script>
+const el=id=>document.getElementById(id),book=el('book'),sheet=el('sheet'),face=el('face'),under=el('under'),prev=el('prev'),next=el('next');
+const names=['Kapak','Profil','NDT yetkinlikleri','Saha uygulamaları','Deneyim','İletişim'],pics=names.map((_,i)=>{let a=new Image();a.src=(i+1)+'.jpg';return a})
+let n=0,start=null,busy=false,dir=0,amount=0
+function render(){sheet.style.transition='none';sheet.style.transform='none';sheet.style.setProperty('--o',0);face.src=under.src=pics[n].src;face.alt=names[n];el('num').textContent=(n+1)+' / 6';prev.disabled=n===0;next.disabled=n===5;dir=amount=0}
+function bend(d,t){if(!pics[n+d]){render();return}dir=d;amount=t;face.src=pics[d>0?n:n-1].src;under.src=pics[d>0?n+1:n].src;let v=d>0?t:1-t;sheet.style.transform='rotateY('+(-94*v)+'deg)';sheet.style.setProperty('--o',Math.sin(v*Math.PI))}
+function turn(d,ok=true){if(busy||!pics[n+d]||!d)return;busy=true;bend(d,amount);sheet.getBoundingClientRect();let ms=matchMedia('(prefers-reduced-motion: reduce)').matches?0:430;sheet.style.transition='transform '+ms+'ms ease';bend(d,ok?1:0);setTimeout(()=>{if(ok)n+=d;render();busy=false},ms)}
+book.onpointerdown=e=>{if(!busy&&e.isPrimary&&e.button===0){start=e.clientX;book.setPointerCapture(e.pointerId)}}
+book.onpointermove=e=>{if(start===null||!e.isPrimary)return;let dx=start-e.clientX;if(Math.abs(dx)>4)bend(Math.sign(dx),Math.min(1,Math.abs(dx)/book.offsetWidth))}
+book.onpointerup=e=>{if(start===null||!e.isPrimary)return;let dx=start-e.clientX;start=null;if(Math.abs(dx)<6){render();turn(e.clientX<book.getBoundingClientRect().left+book.offsetWidth/2?-1:1)}else turn(Math.sign(dx),Math.abs(dx)>book.offsetWidth*.13)}
+book.onpointercancel=()=>{start=null;if(!busy)render()};prev.onclick=()=>turn(-1);next.onclick=()=>turn(1);onkeydown=e=>{if(start===null&&['ArrowLeft','ArrowRight'].includes(e.key))turn(e.key==='ArrowLeft'?-1:1)};render()
+</script></html>
