@@ -8,7 +8,7 @@ main:after{content:"";position:absolute;inset:0;background:linear-gradient(114de
 header button{padding:5px 9px;font-size:13px;min-width:0}
 @media(max-height:520px){main{width:min(86vw,60vh)}body{gap:6px}small{display:none}}
 </style>
-<header><a href="/">Atalay Keskin</a><button id="sound" aria-pressed="true">Ses açık</button><a href="Atalay-Keskin.pdf" download>PDF indir ↓</a></header>
+<header><a href="/">Atalay Keskin</a><button id="sound" aria-pressed="false">Sesi dene</button><a href="Atalay-Keskin.pdf" download>PDF indir ↓</a></header>
 <main id="book"><img id="under" alt=""><section id="sheet"><img id="face" alt=""></section></main>
 <nav><button id="prev">‹ Geri</button><span id="num" aria-live="polite"></span><button id="next">İleri ›</button></nav>
 <small>Sayfayı tutup sağa veya sola çekin</small><a href="mailto:atalaykeskin@gmail.com">atalaykeskin@gmail.com</a>
@@ -19,7 +19,7 @@ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),sound=
 book.append(canvas)
 const W=900,H=1125
 canvas.width=W;canvas.height=H
-let n=0,drag=null,busy=false,progress=0,tilt=0,enabled=true,audio,noise,volume,last=-100
+let n=0,drag=null,busy=false,progress=0,tilt=0,enabled=true,played=false,audio,noise,volume,last=-100
 function unlock(){
  if(!enabled)return
  try{
@@ -36,13 +36,14 @@ function unlock(){
  data[i]=(.52*r+.48*low)*(.72+.2*Math.sin(i*.003)+.08*Math.sin(i*.019))
  }
  }
- if(audio.state==='suspended')audio.resume().catch(()=>{})
+ audio.onstatechange=showSound
+ if(audio.state!=='running')audio.resume().then(()=>{if(enabled&&audio.state==='running'&&!played)rustle(.5,true)}).catch(showSound)
  }catch{enabled=false;showSound()}
 }
-function showSound(){sound.textContent=enabled?'Ses açık':'Ses kapalı';sound.setAttribute('aria-pressed',String(enabled))}
-sound.onclick=()=>{enabled=!enabled;unlock();if(volume)volume.gain.value=enabled?1:0;showSound();rustle(.45,true)}
+function showSound(){const on=enabled&&played&&audio?.state==='running';sound.textContent=on?'Sesi kapat':enabled?'Sesi dene':'Sesi aç';sound.setAttribute('aria-pressed',String(on))}
+sound.onclick=()=>{enabled=sound.getAttribute("aria-pressed")!=="true";unlock();if(volume)volume.gain.value=enabled?1:0;showSound();rustle(.45,true)}
 function rustle(speed,finish=false){
- if(!enabled||!noise)return
+ if(!enabled||!noise||audio.state!=='running')return;played=true;showSound()
  const t=audio.currentTime
  if(!finish&&t-last<.052)return
  last=t
@@ -51,10 +52,10 @@ function rustle(speed,finish=false){
  src.buffer=noise;src.playbackRate.value=.88+Math.random()*.23
  filter.type='bandpass';filter.Q.value=.74
  filter.frequency.setValueAtTime(freq,at);filter.frequency.exponentialRampToValueAtTime(end,at+duration)
- gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(level,at+.014);gain.gain.exponentialRampToValueAtTime(.0001,at+duration)
- src.connect(filter).connect(gain).connect(volume);src.start(at,Math.random()*.4);src.stop(at+duration)
+ gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(level,at+.014);gain.gain.linearRampToValueAtTime(level*.36,at+duration*.39);gain.gain.exponentialRampToValueAtTime(.0001,at+duration)
+ src.connect(filter).connect(gain).connect(volume);src.start(at,Math.random()*.3);src.stop(at+duration)
  }
- if(finish){layer(3600,600,.46,.28,0);layer(840,180,.28,.41,.17);layer(4100,1600,.19,.13,.18)}
+ if(finish){layer(2100,4500,.27,.32,0);layer(3500,650,.44,.43,.095);layer(840,180,.27,.68,.285);layer(4100,1600,.16,.19,.29)}
  else layer(1750+speed*2900,1200,.14,.05+.19*speed,0)
 }
 function render(){
@@ -102,7 +103,7 @@ function settle(d,ok=true){
  let sounded=false
  function frame(now){
  const t=ms?Math.min(1,Math.max(0,(now-t0)/ms)):1
- if(!sounded&&t>.31){rustle(.65,ok);sounded=true}
+ if(!sounded&&t>.05){rustle(.65,ok);sounded=true}
  paint(from+(to-from)*(.5-.5*Math.cos(Math.PI*t)))
  if(t<1)requestAnimationFrame(frame)
  else{if(ok)n+=d;render();busy=false}
