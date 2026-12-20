@@ -1,21 +1,141 @@
 <!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Atalay Keskin • Mühendislik Portföyü</title>
 <meta property="og:image" content="https://atalaykeskin-abc.github.io/katalog/1.jpg">
 <style>
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#345461,#0c1f27 85%);color:#fff7e4;min-height:100svh;display:grid;place-content:center;justify-items:center;font:15px system-ui;gap:14px}a{color:#f6cc94;text-decoration:none}header,nav{display:flex;align-items:center;justify-content:space-between;width:100%}main{position:relative;width:min(92vw,calc(80svh - 134px),710px);aspect-ratio:4/5;perspective:1500px;box-shadow:3px 2px #a79880,5px 4px #ece0c6,7px 6px #a79880,0 29px 60px #0007;touch-action:pan-y pinch-zoom;cursor:grab;user-select:none}main:active{cursor:grabbing}img,section,section:after{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}section{transform-origin:left;backface-visibility:hidden}section:after{content:'';background:linear-gradient(90deg,#0009,transparent 20%,#fff5 58%,#0006);opacity:var(--o,0)}button{font:inherit;background:#ffffff10;border:1px solid #ffffff60;color:inherit;border-radius:24px;min-width:74px;padding:10px;cursor:pointer}button:disabled{opacity:.35}small{color:#d9e1df}nav{margin-top:6px}header a,nav button{font-size:14px}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#345461,#0c1f27 85%);color:#fff7e4;min-height:100svh;display:grid;place-content:center;justify-items:center;font:15px system-ui;gap:14px}a{color:#f6cc94;text-decoration:none}header,nav{display:flex;align-items:center;justify-content:space-between;width:100%}main{position:relative;width:min(92vw,calc(80svh - 150px),710px);aspect-ratio:4/5;perspective:1500px;box-shadow:3px 2px #a79880,5px 4px #ece0c6,7px 6px #a79880,0 29px 60px #0007;touch-action:pan-y pinch-zoom;cursor:grab;user-select:none}main:active{cursor:grabbing}img,section,section:after{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}section{transform-origin:left;backface-visibility:hidden}section:after{content:'';background:linear-gradient(90deg,#0009,transparent 20%,#fff5 58%,#0006);opacity:var(--o,0)}button{font:inherit;background:#ffffff10;border:1px solid #ffffff60;color:inherit;border-radius:24px;min-width:74px;padding:10px;cursor:pointer}button:disabled{opacity:.35}small{color:#d9e1df}nav{margin-top:6px}header a,nav button{font-size:14px}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+main{overflow:hidden;touch-action:pinch-zoom}
+main:after{content:"";position:absolute;inset:0;background:linear-gradient(114deg,transparent 20%,#fff1 32%,transparent 45%);pointer-events:none}
+header button{padding:5px 9px;font-size:13px;min-width:0}
+@media(max-height:520px){main{width:min(86vw,60vh)}body{gap:6px}small{display:none}}
 </style>
-<header><a href="/">Atalay Keskin</a><a href="Atalay-Keskin.pdf" download>PDF indir ↓</a></header>
+<header><a href="/">Atalay Keskin</a><button id="sound" aria-pressed="true">Ses açık</button><a href="Atalay-Keskin.pdf" download>PDF indir ↓</a></header>
 <main id="book"><img id="under" alt=""><section id="sheet"><img id="face" alt=""></section></main>
 <nav><button id="prev">‹ Geri</button><span id="num" aria-live="polite"></span><button id="next">İleri ›</button></nav>
-<small>Sayfayı sürükleyin veya yana kaydırın</small><a href="mailto:atalaykeskin@gmail.com">atalaykeskin@gmail.com</a>
+<small>Sayfayı tutup sağa veya sola çekin</small><a href="mailto:atalaykeskin@gmail.com">atalaykeskin@gmail.com</a>
 <script>
 const el=id=>document.getElementById(id),book=el('book'),sheet=el('sheet'),face=el('face'),under=el('under'),prev=el('prev'),next=el('next');
 const names=['Kapak','Profil','NDT yetkinlikleri','Saha uygulamaları','Deneyim','İletişim'],pics=names.map((_,i)=>{let a=new Image();a.src=(i+1)+'.jpg';return a})
-let n=0,start=null,busy=false,dir=0,amount=0
-function render(){sheet.style.transition='none';sheet.style.transform='none';sheet.style.setProperty('--o',0);face.src=under.src=pics[n].src;face.alt=names[n];el('num').textContent=(n+1)+' / 6';prev.disabled=n===0;next.disabled=n===5;dir=amount=0}
-function bend(d,t){if(!pics[n+d]){render();return}dir=d;amount=t;face.src=pics[d>0?n:n-1].src;under.src=pics[d>0?n+1:n].src;let v=d>0?t:1-t;sheet.style.transform='rotateY('+(-94*v)+'deg)';sheet.style.setProperty('--o',Math.sin(v*Math.PI))}
-function turn(d,ok=true){if(busy||!pics[n+d]||!d)return;busy=true;bend(d,amount);sheet.getBoundingClientRect();let ms=matchMedia('(prefers-reduced-motion: reduce)').matches?0:430;sheet.style.transition='transform '+ms+'ms ease';bend(d,ok?1:0);setTimeout(()=>{if(ok)n+=d;render();busy=false},ms)}
-book.onpointerdown=e=>{if(!busy&&e.isPrimary&&e.button===0){start=e.clientX;book.setPointerCapture(e.pointerId)}}
-book.onpointermove=e=>{if(start===null||!e.isPrimary)return;let dx=start-e.clientX;if(Math.abs(dx)>4)bend(Math.sign(dx),Math.min(1,Math.abs(dx)/book.offsetWidth))}
-book.onpointerup=e=>{if(start===null||!e.isPrimary)return;let dx=start-e.clientX;start=null;if(Math.abs(dx)<6){render();turn(e.clientX<book.getBoundingClientRect().left+book.offsetWidth/2?-1:1)}else turn(Math.sign(dx),Math.abs(dx)>book.offsetWidth*.13)}
-book.onpointercancel=()=>{start=null;if(!busy)render()};prev.onclick=()=>turn(-1);next.onclick=()=>turn(1);onkeydown=e=>{if(start===null&&['ArrowLeft','ArrowRight'].includes(e.key))turn(e.key==='ArrowLeft'?-1:1)};render()
+const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),sound=el('sound')
+book.append(canvas)
+const W=900,H=1125
+canvas.width=W;canvas.height=H
+let n=0,drag=null,busy=false,progress=0,tilt=0,enabled=true,audio,noise,volume,last=-100
+function unlock(){
+ if(!enabled)return
+ try{
+ if(!audio){
+ const AC=window.AudioContext||window.webkitAudioContext
+ audio=new AC()
+ volume=audio.createGain();volume.connect(audio.destination)
+ noise=audio.createBuffer(1,audio.sampleRate,audio.sampleRate)
+ const data=noise.getChannelData(0)
+ let low=0
+ for(let i=0;i<data.length;i++){
+ const r=Math.random()*2-1
+ low=.82*low+.18*r
+ data[i]=(.52*r+.48*low)*(.72+.2*Math.sin(i*.003)+.08*Math.sin(i*.019))
+ }
+ }
+ if(audio.state==='suspended')audio.resume().catch(()=>{})
+ }catch{enabled=false;showSound()}
+}
+function showSound(){sound.textContent=enabled?'Ses açık':'Ses kapalı';sound.setAttribute('aria-pressed',String(enabled))}
+sound.onclick=()=>{enabled=!enabled;unlock();if(volume)volume.gain.value=enabled?1:0;showSound();rustle(.45,true)}
+function rustle(speed,finish=false){
+ if(!enabled||!noise)return
+ const t=audio.currentTime
+ if(!finish&&t-last<.052)return
+ last=t
+ function layer(freq,end,duration,level,delay){
+ const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain(),at=t+delay
+ src.buffer=noise;src.playbackRate.value=.88+Math.random()*.23
+ filter.type='bandpass';filter.Q.value=.74
+ filter.frequency.setValueAtTime(freq,at);filter.frequency.exponentialRampToValueAtTime(end,at+duration)
+ gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(level,at+.014);gain.gain.exponentialRampToValueAtTime(.0001,at+duration)
+ src.connect(filter).connect(gain).connect(volume);src.start(at,Math.random()*.4);src.stop(at+duration)
+ }
+ if(finish){layer(3600,600,.46,.28,0);layer(840,180,.28,.41,.17);layer(4100,1600,.19,.13,.18)}
+ else layer(1750+speed*2900,1200,.14,.05+.19*speed,0)
+}
+function render(){
+ face.src=pics[n].src;face.alt=names[n];under.src=face.src;canvas.hidden=true
+ el('num').textContent=(n+1)+' / 6';prev.disabled=n===0;next.disabled=n===5;progress=0
+}
+function paint(p){
+ progress=p
+ const d=Math.sign(p),v=Math.abs(p)
+ if(!d||!pics[n+d]){canvas.hidden=true;return}
+ canvas.hidden=false
+ const a=d>0?v:1-v,k=Math.sin(Math.PI*a),angle=tilt*k
+ const x=W*(1-a),y=H/2
+ const front=pics[d>0?n:n-1],back=pics[d>0?n+1:n]
+ const g=ctx
+ if(!back.naturalWidth||!front.naturalWidth)return
+ g.drawImage(back,0,0,W,H)
+ g.save();g.translate(x,y);g.rotate(angle)
+ function shade(left,right,stops){
+ const grad=g.createLinearGradient(left,0,right,0)
+ for(const [pos,color] of stops)grad.addColorStop(pos,color)
+ g.fillStyle=grad;g.fillRect(left,-H,right-left,H*2)
+ }
+ function draw(img){g.save();g.rotate(-angle);g.translate(-x,-y);g.drawImage(img,0,0,W,H);g.restore()}
+ g.globalAlpha=k;shade(0,120,[[0,'#08131dbb'],[.36,'#08131d55'],[1,'#08131d00']]);g.globalAlpha=1
+ g.save();g.beginPath();g.rect(-W*2,-H,W*2,H*2);g.clip();draw(front);g.restore()
+ // Compress the reflected paper into a rounded fold as the sheet lifts.
+ const scale=.28+.52*k
+ g.save();g.scale(-scale,1)
+ g.beginPath();g.rect(0,-H,2*W,H*2);g.clip()
+ g.rotate(-angle);g.translate(-x,-y)
+ g.shadowColor='#08131d88';g.shadowBlur=26;g.shadowOffsetX=-10
+ g.fillStyle='#eee5d1';g.fillRect(0,0,W,H);g.shadowColor='transparent'
+ g.globalAlpha=.12;g.drawImage(front,0,0,W,H);g.restore()
+ const r=Math.max(1,Math.min(145*k,W*a*scale*.96))
+ g.globalAlpha=Math.min(1,k*6)
+ shade(-r,1,[[0,'#72634b00'],[.24,'#937d5944'],[.61,'#fffefa99'],[.77,'#ffffffed'],[.91,'#fff9ebaa'],[1,'#69594277']])
+ g.restore()
+}
+function settle(d,ok=true){
+ if(busy||!d||!pics[n+d]){if(!busy)render();return}
+ busy=true;unlock()
+ const from=progress,to=ok?d:0,t0=performance.now()
+ const ms=matchMedia('(prefers-reduced-motion: reduce)').matches?0:180+345*Math.abs(to-from)
+ let sounded=false
+ function frame(now){
+ const t=ms?Math.min(1,Math.max(0,(now-t0)/ms)):1
+ if(!sounded&&t>.31){rustle(.65,ok);sounded=true}
+ paint(from+(to-from)*(.5-.5*Math.cos(Math.PI*t)))
+ if(t<1)requestAnimationFrame(frame)
+ else{if(ok)n+=d;render();busy=false}
+ }
+ requestAnimationFrame(frame)
+}
+book.onpointerdown=e=>{
+ if(busy||drag||!e.isPrimary||e.button!==0)return
+ unlock();const rect=book.getBoundingClientRect()
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,rect,time:e.timeStamp,last:e.clientX}
+ book.setPointerCapture(e.pointerId)
+}
+book.onpointermove=e=>{
+ if(!drag||drag.id!==e.pointerId)return
+ const {x,y,rect}=drag,dx=x-e.clientX
+ tilt=Math.max(-.26,Math.min(.26,((y-rect.top)/rect.height-.5)*.43+(e.clientY-y)/rect.height*.3))*Math.sign(dx)
+ const speed=Math.min(1,Math.abs(e.clientX-drag.last)/Math.max(1,e.timeStamp-drag.time))
+ drag.last=e.clientX;drag.time=e.timeStamp
+ if(!pics[n+Math.sign(dx)]||Math.abs(dx)<4){paint(0);return}
+ if(speed>.01)rustle(speed)
+ paint(Math.max(-1,Math.min(1,dx/rect.width)))
+}
+book.onpointerup=e=>{
+ if(!drag||drag.id!==e.pointerId)return
+ const {x,rect}=drag;drag=null
+ const dx=x-e.clientX
+ if(Math.abs(dx)<6){tilt=.16;settle(e.clientX<rect.left+rect.width/2?-1:1)}
+ else settle(Math.sign(dx),Math.abs(dx)>rect.width*.13)
+}
+book.onlostpointercapture=book.onpointercancel=e=>{if(drag&&drag.id===e.pointerId){drag=null;settle(Math.sign(progress),false)}}
+function step(d){if(!drag&&!busy){tilt=.16*d;settle(d)}}
+prev.onclick=()=>step(-1);next.onclick=()=>step(1)
+onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key))step(e.key==='ArrowLeft'?-1:1)}
+render()
 </script></html>
+
