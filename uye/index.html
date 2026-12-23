@@ -73,7 +73,7 @@ ul{color:var(--sub);font-size:14px;padding-left:18px;margin:0 0 16px}
           <li>Erişim isteklerini onayla</li>
           <li>İçerik yönetimi</li>
         </ul>
-        <a class="btn btn-primary" href="https://console.firebase.google.com" target="_blank" rel="noopener noreferrer">Firebase Konsolu ↗</a>
+        <a class="btn btn-primary" href="/manage.html">Yönetim paneli ↗</a>
       </div>
 
       <br><button class="btn btn-secondary" id="cikisBtn2" type="button">Çıkış yap</button>
@@ -82,18 +82,14 @@ ul{color:var(--sub);font-size:14px;padding-left:18px;margin:0 0 16px}
 </main>
 
 <script type="module">
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import { signInWithPopup, onAuthStateChanged, signOut }
   from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
-import { authAl, provider, rolAl, yetkiYeterli, ROL_ACIKLAMA } from '/yetki.js';
+import {
+  appAl, authAl, provider, rolAl, yetkiYeterli, ROL_ACIKLAMA
+} from '/yetki.js';
 
-const app = initializeApp({
-  apiKey:'AIzaSyA8qvTyta0azhben29olnyDLpGa0l5HST8',
-  authDomain:'keskintekno-11267.firebaseapp.com',
-  projectId:'keskintekno-11267',
-  appId:'1:1043582548593:web:d3c1226920d772768879d0'
-});
-const auth = authAl(app);
+appAl();
+const auth = authAl();
 
 const $ = id => document.getElementById(id);
 const goster = id => ['durum','giris','yetkisiz','icerik'].forEach(k => $(k).hidden = k !== id);
@@ -106,9 +102,10 @@ $('girisBtn').onclick = async () => {
 };
 $('cikisBtn1').onclick = $('cikisBtn2').onclick = () => signOut(auth);
 
-onAuthStateChanged(auth, user => {
+onAuthStateChanged(auth, async user => {
   if (!user) { goster('giris'); return; }
-  const rol = rolAl(user);
+  goster('durum');
+  const rol = await rolAl(user);
   if (!yetkiYeterli(rol, 'misafir')) {
     $('yz-mail').textContent = user.email;
     goster('yetkisiz'); return;
