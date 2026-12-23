@@ -7,3 +7,14 @@
 [data-theme=light] :is(.about,.skills,.projects,.journey,.contact) :is(.eyebrow,.project-label){color:var(--cyan)}
 [data-theme=light] :is(.about,.skills,.projects,.journey,.contact) .btn-secondary{background:#fff;border-color:var(--ink)}
 [data-theme=light] .project-art :is(b,span){color:#fff}
+
+.nav-right{align-items:center}
+#tema-btn{position:relative;flex:none;width:76px;height:34px;padding:0;border:0;border-radius:20px;background:#e6e6e2;box-shadow:inset 0 3px 6px #0003,inset 0 -2px 2px #fff,0 0 0 2px #f4f4f1,0 3px 7px #0004;transition:background .3s}
+#tema-btn span{position:absolute;top:2px;left:44px;width:30px;height:30px;border-radius:50%;background:linear-gradient(145deg,#fff,#dcdcd8);box-shadow:0 3px 6px #0006,inset 0 0 0 3px #ffffffb0;transition:left .3s}
+#tema-btn svg{position:absolute;top:6px;width:22px;height:22px;fill:#fbc25a;transition:opacity .3s}
+#tema-btn .gunes{left:11px;stroke:#fbc25a;stroke-width:2.2;stroke-linecap:round}
+#tema-btn .ay{right:11px;opacity:0}
+#tema-btn[aria-checked=true]{background:#35393b}
+#tema-btn[aria-checked=true] span{left:2px}
+#tema-btn[aria-checked=true] .gunes{opacity:0}
+#tema-btn[aria-checked=true] .ay{opacity:1}

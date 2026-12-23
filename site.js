@@ -5,10 +5,16 @@
   let v = {};
   try { v = JSON.parse(ham); } catch {}
   const a = v.ayar || {};
+  let secim = null;
+  try { secim = JSON.parse(localStorage.getItem('tema')); } catch {}
   const tema = () => {
     const h = new Date().getHours();
-    const acik = a.mod === 'light' || ((a.mod || 'auto') === 'auto' && h >= (a.bas ?? 8) && h < (a.son ?? 18));
-    document.documentElement.dataset.theme = acik ? 'light' : 'dark';
+    const oto = a.mod === 'light' || ((a.mod || 'auto') === 'auto' && h >= (a.bas ?? 8) && h < (a.son ?? 18)) ? 'light' : 'dark';
+    // Ziyaretçinin seçimi, otomatik tema değişene veya 12 saat geçene kadar geçerli
+    const gecerli = secim && secim.oto === oto && Date.now() - secim.zaman < 43200000;
+    document.documentElement.dataset.theme = gecerli ? secim.tema : oto;
+    document.getElementById('tema-btn')?.setAttribute('aria-checked', String(document.documentElement.dataset.theme === 'dark'));
+    return oto;
   };
   tema();
   setInterval(tema, 60000);
@@ -20,7 +26,26 @@
     }));
   };
 
+  const temaDugmesi = () => {
+    const yer = document.querySelector('.nav-right');
+    if (!yer) return;
+    const b = Object.assign(document.createElement('button'), { id: 'tema-btn', type: 'button' });
+    b.setAttribute('role', 'switch');
+    b.setAttribute('aria-label', 'Koyu tema');
+    b.innerHTML = '<svg class="gunes" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1.5v3M12 19.500v3M1.5 12h3M19.500 12h3M4.6 4.6l2.100 2.100M17.300 17.300l2.100 2.100M4.6 19.400l2.100-2.100M17.300 6.700l2.100-2.100"/></svg>' +
+      '<svg class="ay" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3a9.500 9.500 0 1 0 10 12.500A8 8 0 0 1 11 3z"/><path d="m18 3 1.200 2.600 2.800.4-2 2 .5 2.800L18 9.500l-2.500 1.300.5-2.800-2-2 2.800-.4z"/></svg><span></span>';
+    b.onclick = () => {
+      const yeni = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      secim = { tema: yeni, oto: tema(), zaman: Date.now() };
+      try { localStorage.setItem('tema', JSON.stringify(secim)); } catch {}
+      tema();
+    };
+    yer.prepend(b);
+    tema();
+  };
+
   window.siteUygula = () => {
+    temaDugmesi();
     for (const e of v.ek || []) {
       const href = e.href || '#' + e.id;
       if (/^\s*javascript:/i.test(href)) continue;
