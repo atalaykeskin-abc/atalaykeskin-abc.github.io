@@ -1,98 +1,150 @@
 <!doctype html>
 <html lang="tr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Atalay Keskin • Yönetim Paneli</title>
-  <link rel="icon" href="/favicon.ico">
-  <script type="module" src="/auth.js"></script>
-  <meta name="description" content="Atalay Keskin - Makine Mühendisi portföy yönetim paneli">
-  <style>
-    :root{color-scheme:dark;--ink:#fff8fa;--sub:#e2d7ed;--navy:#120d28;--panel:#211333;--edge:#ffffff24;--pink:#ff5baf;--orange:#ff995d;--cyan:#53e9f4;--purple:#8e5afa;--sun:#ffe194}
-    *{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:88px}body{margin:0;background:var(--navy);color:var(--ink);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.6;overflow-x:hidden}a{color:inherit;text-decoration:none}button{font:inherit;cursor:pointer}a:focus-visible,button:focus-visible{outline:3px solid var(--cyan);outline-offset:4px}.wrap{width:min(1170px,calc(100% - 40px));margin:auto}.eyebrow{color:var(--cyan);letter-spacing:.32em;text-transform:uppercase;font-size:12px;font-weight:850}.display{font-family:Impact,'Arial Black',system-ui,sans-serif;font-weight:400;letter-spacing:.005em;text-transform:uppercase;line-height:1.02;margin:0}p{margin:0 0 20px}.nav-bar{position:sticky;top:0;z-index:30;background:#130f26ee;backdrop-filter:blur(16px);border-bottom:1px solid var(--edge)}.nav-inner{height:74px;display:flex;justify-content:space-between;align-items:center;gap:15px}.brand{font-family:Impact,'Arial Black',sans-serif;font-size:24px;letter-spacing:.08em;white-space:nowrap}.brand b{color:var(--pink)}nav{display:flex;align-items:center;gap:24px}nav a{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.1em}nav a:hover{color:var(--pink)}.nav-right{display:flex;gap:10px}.sound-btn,.menu-btn{background:#ffffff12;border:1px solid var(--edge);border-radius:9px;color:var(--ink);padding:8px 12px}.menu-btn{display:none}.management-page{max-width:800px;padding:40px 20px}.management-card{background:var(--panel);border:1px solid var(--edge);border-radius:16px;padding:32px;margin:24px 0}.management-card h2{font-size:clamp(24px,4vw,32px);margin-bottom:16px}.management-card p{color:var(--sub);font-size:16px}.management-table{width:100%;border-collapse:collapse}.management-table th,.management-table td{padding:12px 16px;text-align:left;border-bottom:1px solid var(--edge)}.management-table th{color:var(--cyan);font-size:12px;text-transform:uppercase}.management-table tr:hover{background:var(--sub)}.management-btn{display:inline-block;background:var(--pink);color:#16233a;padding:8px 16px;border-radius:6px;font-weight:700;text-transform:uppercase;font-size:12px;letter-spacing:.07em;transition:background .2s}.management-btn:hover{background:#e04a9c}.management-btn:disabled{background:#6b3560;cursor:not-allowed}.success{color:var(--cyan)}.warning{color:var(--orange)}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#131025">
+<title>Yönetim Paneli • Atalay Keskin</title>
+<link rel="icon" href="/favicon.ico">
+<style>
+:root{color-scheme:dark;--ink:#fff8fa;--sub:#e2d7ed;--navy:#120d28;--panel:#211333;--edge:#ffffff24;--pink:#ff5baf;--orange:#ff995d;--cyan:#53e9f4;--purple:#8e5afa;--sun:#ffe194}
+*{box-sizing:border-box}body{margin:0;background:var(--navy);color:var(--ink);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.6;min-height:100dvh;display:grid;place-items:center;padding:24px}
+a{color:var(--cyan)}
+.wrap{width:min(720px,100%)}
+.panel{background:var(--panel);border:1px solid var(--edge);padding:38px;position:relative;overflow:hidden}
+.panel:before{content:"";position:absolute;inset:0 0 auto 0;height:7px;background:linear-gradient(90deg,var(--pink),var(--orange),var(--cyan),var(--purple))}
+.eyebrow{color:var(--cyan);letter-spacing:.32em;text-transform:uppercase;font-size:12px;font-weight:850}
+h1{font-family:Impact,'Arial Black',system-ui,sans-serif;text-transform:uppercase;font-size:clamp(28px,6vw,48px);line-height:1.05;margin:12px 0 16px}
+p{color:var(--sub);margin:0 0 20px}
+.btn{display:inline-flex;align-items:center;gap:10px;text-transform:uppercase;font-size:13px;font-weight:900;letter-spacing:.12em;border-radius:4px;padding:15px 24px;border:2px solid transparent;cursor:pointer;transition:transform .2s,box-shadow .2s;text-decoration:none}
+.btn:hover{transform:translateY(-3px);box-shadow:0 12px 35px #ff69ac44}
+.btn-primary{background:var(--pink);color:#210c2a}
+.btn-secondary{border-color:#fff8;background:#190e2980;color:#fff}
+.role-tag{display:inline-block;background:var(--pink);color:#210c2a;font-weight:900;font-size:12px;letter-spacing:.15em;text-transform:uppercase;padding:6px 12px;border-radius:3px;margin-bottom:18px}
+.guard{border:1px solid #ff5baf55;background:#2a1439;padding:22px;border-radius:4px}
+.guard h2{font-family:Impact,'Arial Black',sans-serif;text-transform:uppercase;font-size:26px;margin:0 0 8px;color:var(--pink)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14px;margin:14px 0 22px}
+.kv dt{color:var(--cyan);font-weight:800;text-transform:uppercase;font-size:11px;letter-spacing:.12em;padding-top:3px}
+.kv dd{margin:0;color:var(--sub);overflow-wrap:anywhere}
+ul{margin:0 0 18px;padding-left:1.2em;color:var(--sub)}
+ul li{margin:6px 0}
+.admin-box{margin-top:22px;border-top:1px dashed var(--edge);padding-top:18px}
+.admin-box h3{font-family:Impact,'Arial Black',sans-serif;text-transform:uppercase;font-size:20px;color:var(--orange);margin:0 0 10px}
+.table-wrap{overflow-x:auto;margin:16px 0 22px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--edge)}
+th{color:var(--cyan);font-size:11px;text-transform:uppercase;letter-spacing:.1em}
+.back{display:inline-block;margin-top:18px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.back:hover{opacity:1;color:var(--pink)}
+#durum{text-align:center;color:var(--sub);padding:40px 20px}
+</style>
 </head>
 <body>
-  <header class="nav-bar">
-    <div class="wrap nav-inner">
-      <a href="#top" class="brand">ATALAY <b>KESKİN</b></a>
-      <nav id="nav" aria-label="Ana menü">
-        <a href="#hakkimda">Hakkımda</a>
-        <a href="#uzmanlik">Uzmanlık</a>
-        <a href="#projeler">Projeler</a>
-        <a href="#yolculuk">Kariyer</a>
-        <a href="#iletisim">İletişim</a>
-        <a href="/manage" class="management-link">Yönetim Paneli</a>
-        <button id="account" type="button" disabled>Google ile giriş yap</button>
-      </nav>
-      <div class="nav-right">
-        <button class="menu-btn" id="menu" type="button" aria-controls="nav" aria-expanded="false" aria-label="Menüyü aç">☰</button>
-      </div>
+<main class="wrap">
+  <div class="panel">
+    <div class="eyebrow">KeskinTekno · Yönetim</div>
+    <h1>Yönetim Paneli</h1>
+
+    <div id="durum">Oturum kontrol ediliyor…</div>
+
+    <div id="giris" hidden>
+      <p>Bu sayfa yalnızca <strong>admin</strong> yetkili hesaplara açıktır. Devam etmek için Google hesabınızla giriş yapın.</p>
+      <button class="btn btn-primary" id="girisBtn" type="button">Google ile giriş yap</button>
+      <p><a class="back" href="/">← Ana sayfaya dön</a></p>
     </div>
-    <div id="auth-message" role="status"></div>
-  </header>
-  <main>
-    <section class="hero" id="top">
-      <div class="sun" aria-hidden="true"></div>
-      <div class="skyline" aria-hidden="true"></div>
-      <div class="hero-floor" aria-hidden="true"></div>
-      <div class="wrap hero-content">
-        <div class="hero-tag">Çanakkale · Makine Mühendisi</div>
-        <h1 class="display"><span>ATALAY</span><span class="pink">KESKİN</span></h1>
-        <p class="hero-sub">Tahribatsız muayene ve periyodik kontrol<br>Endüstriyel denetim ve kalite yönetiminde 21 yılı aşkın deneyim.</p>
-        <div class="actions">
-          <a href="#projeler" class="btn btn-primary">Projelerim ↗</a>
-          <a href="#hakkimda" class="btn btn-secondary">Hakkımda ↓</a>
-          <a href="/katalog/?v=ses-2" class="btn btn-secondary">Kataloğu incele ↗</a>
-          <a href="/manage" class="btn btn-secondary">Yönetim Paneli ↗</a>
-          <a href="atalay-keskin-cv-2026.pdf" class="btn btn-secondary" target="_blank" rel="noopener noreferrer" aria-label="Atalay Keskin'in özgeçmişini PDF olarak yeni sekmedeaç">CV'mi Görüntüle <span aria-hidden="true">PDF ↗</span></a>
+
+    <div id="yetkisiz" class="guard" hidden>
+      <h2>Erişim reddedildi</h2>
+      <p>Bu hesap (<span id="yz-mail"></span>) yönetim paneline erişim yetkisine sahip değil. Sadece <code>yetki.js</code> içindeki <strong>admin</strong> rollü kullanıcılar girebilir.</p>
+      <button class="btn btn-secondary" id="cikisBtn1" type="button">Çıkış yap</button>
+      <p><a class="back" href="/">← Ana sayfaya dön</a> · <a class="back" href="/uye/">Üye alanı</a></p>
+    </div>
+
+    <div id="icerik" hidden>
+      <span class="role-tag" id="rolTag">Yönetici</span>
+      <dl class="kv">
+        <dt>Ad</dt><dd id="v-ad">—</dd>
+        <dt>E-posta</dt><dd id="v-mail">—</dd>
+        <dt>Son giriş</dt><dd id="v-zaman">—</dd>
+      </dl>
+
+      <div class="admin-box">
+        <h3>Yönetici araçları</h3>
+        <ul>
+          <li>Üye / rol listesi (yetki.js)</li>
+          <li>Erişim isteklerini onaylama</li>
+          <li>İçerik ve katalog yönetimi</li>
+          <li>Firebase Authentication & Firestore</li>
+        </ul>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Rol</th><th>Seviye</th><th>Açıklama</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>admin</td><td>3</td><td>Tam yetki · bu panel + üye alanı</td></tr>
+              <tr><td>uye</td><td>2</td><td>Standart üye içeriği</td></tr>
+              <tr><td>misafir</td><td>1</td><td>Salt görüntüleme</td></tr>
+            </tbody>
+          </table>
         </div>
+
+        <a class="btn btn-primary" href="https://console.firebase.google.com/project/keskintekno-11267" target="_blank" rel="noopener noreferrer">Firebase Konsolu ↗</a>
+        <a class="btn btn-secondary" href="/uye/">Üye alanına git</a>
       </div>
-      <a class="scroll-cue" href="#hakkimda">Aşağı kaydır ↓</a>
-    </section>
 
-    <section class="management-section">
-      <div class="management-page">
-        <div class="management-card">
-          <h2>🛡️ Rol Tabanlı Erişim</h2>
-          <p>Site sahibine ait Google hesabı ile giriş yapıldığında yönetim özellikleri aktif olur.</p>
-          
-          <div class="management-table">
-            <table>
-              <thead>
-                <tr>
-                  <th>Rol</th>
-                  <th>Erişim Seviyesi</th>
-                  <th>Açıklama</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>Admin (Sahip)</td>
-                  <td>✅ Tam Erişim</td>
-                  <td>Tüm özellikler, içerik güncelleme, proje yönetimi</td>
-                </tr>
-                <tr>
-                  <td>Guest (Ziyaretçi)</td>
-                  <td>👁️ Görüntü Modu</td>
-                  <td>Sadece içerik görüntüleme, yönetim kilitli</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+      <br>
+      <button class="btn btn-secondary" id="cikisBtn2" type="button">Çıkış yap</button>
+      <p><a class="back" href="/">← Ana sayfaya dön</a></p>
+    </div>
+  </div>
+</main>
 
-          <button class="management-btn" disabled>Giriş Yap Controlling İçin</button>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+import { signInWithPopup, onAuthStateChanged, signOut }
+  from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import { authAl, provider, rolAl, yetkiYeterli, ROL_ACIKLAMA } from '/yetki.js';
 
-          <h3>Yönetim Özellikleri</h3>
-          <ul>
-            <li>Kullanıcı yönetimi</li>
-            <li>Proje içeriği güncelleme</li>
-            <li>İstatistik görüntüleme</li>
-            <li>Raporlar ve analizler</li>
-          </ul>
-        </div>
-      </div>
-    </section>
-  </main>
+const app = initializeApp({
+  apiKey: 'AIzaSyA8qvTyta0azhben29olnyDLpGa0l5HST8',
+  authDomain: 'keskintekno-11267.firebaseapp.com',
+  projectId: 'keskintekno-11267',
+  appId: '1:1043582548593:web:d3c1226920d772768879d0'
+});
+const auth = authAl(app);
+
+const $ = id => document.getElementById(id);
+const goster = id => ['durum', 'giris', 'yetkisiz', 'icerik'].forEach(k => $(k).hidden = k !== id);
+
+$('girisBtn').onclick = async () => {
+  $('girisBtn').disabled = true;
+  try { await signInWithPopup(auth, provider); }
+  catch (e) { if (e.code !== 'auth/popup-closed-by-user') alert('Giriş tamamlanamadı.'); }
+  finally { $('girisBtn').disabled = false; }
+};
+$('cikisBtn1').onclick = $('cikisBtn2').onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, user => {
+  if (!user) { goster('giris'); return; }
+
+  const rol = rolAl(user);
+
+  // Sadece admin girebilir
+  if (!yetkiYeterli(rol, 'admin')) {
+    $('yz-mail').textContent = user.email;
+    goster('yetkisiz');
+    return;
+  }
+
+  $('rolTag').textContent = ROL_ACIKLAMA[rol] || 'Yönetici';
+  $('v-ad').textContent = user.displayName ?? '—';
+  $('v-mail').textContent = user.email;
+  $('v-zaman').textContent = new Date(user.metadata.lastSignInTime).toLocaleString('tr-TR');
+  goster('icerik');
+});
+</script>
 </body>
 </html>
