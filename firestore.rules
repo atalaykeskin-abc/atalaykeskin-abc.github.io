@@ -38,6 +38,17 @@ service cloud.firestore {
       allow delete: if isAdmin() && emailId != myEmail();
     }
 
+    // Ana sayfadaki CV ve katalog: herkes okur, yalnızca admin yazar
+    match /yayin/{tur} {
+      allow read: if true;
+      allow write: if isAdmin();
+
+      match /parcalar/{parcaId} {
+        allow get: if true;
+        allow write: if isAdmin();
+      }
+    }
+
     match /icerikler/{docId} {
       allow read: if isYetkili();
       allow write: if isAdmin();
