@@ -1,0 +1,9 @@
+:root[data-theme=light]{color-scheme:light;--ink:#211733;--sub:#4a3d61;--navy:#fbf7fb;--panel:#fff;--edge:#2117332b;--cyan:#06707c;--sun:#8a5a00}
+[data-theme=light] .nav-bar,[data-theme=light] nav{background:#fffaf4f2!important}
+[data-theme=light] :is(.about,.projects,.contact){background:#fbf7fb!important}
+[data-theme=light] :is(.skills,.journey,.footer){background:#f1eaf6!important}
+[data-theme=light] :is(.tile,.project,.step,.portrait){background:#fff!important}
+[data-theme=light] :is(.about,.skills,.projects,.journey,.contact,.footer) :is(p,h2,h3,li,figcaption,span,.badge,.filter,a:not(.btn-primary)){color:var(--ink)}
+[data-theme=light] :is(.about,.skills,.projects,.journey,.contact) :is(.eyebrow,.project-label){color:var(--cyan)}
+[data-theme=light] :is(.about,.skills,.projects,.journey,.contact) .btn-secondary{background:#fff;border-color:var(--ink)}
+[data-theme=light] .project-art :is(b,span){color:#fff}

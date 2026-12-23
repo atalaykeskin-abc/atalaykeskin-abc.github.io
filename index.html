@@ -39,6 +39,8 @@ nav{display:none;position:absolute;top:65px;left:0;right:0;padding:22px;backgrou
 nav.open{display:flex}
 }
 </style>
+<link rel="stylesheet" href="/tema.css">
+<script src="/site.js"></script>
 </head>
 <body>
 <header class="nav-bar"><div class="wrap nav-inner"><a href="#top" class="brand">ATALAY <b>KESKİN</b></a><nav id="nav" aria-label="Ana menü"><a href="#hakkimda">Hakkımda</a><a href="#uzmanlik">Uzmanlık</a><a href="#projeler">Projeler</a><a href="#yolculuk">Kariyer</a><a href="#iletisim">İletişim</a><a href="/uye/" id="memberLink">Üye Girişi</a><a href="/manage.html" id="manageLink" hidden>Yönetim</a><button id="account" type="button" hidden>Çıkış yap</button></nav><div class="nav-right"><button class="menu-btn" id="menu" type="button" aria-controls="nav" aria-expanded="false" aria-label="Menüyü aç">☰</button></div></div><div id="auth-message" role="status"></div></header>
@@ -102,6 +104,7 @@ nav.open{display:flex}
   </div>
 </section>
 </main><footer class="footer"><div class="wrap foot"><span>© <span id="year"></span> Atalay Keskin • Portföy</span><a href="#top">Başa dön ↑</a></div></footer>
+<script>siteUygula()</script>
 <script>
 (()=>{'use strict';document.getElementById('year').textContent=new Date().getFullYear();const menu=document.getElementById('menu'),nav=document.getElementById('nav');function close(){nav.classList.remove('open');menu.setAttribute('aria-expanded','false');menu.textContent='☰';menu.setAttribute('aria-label','Menüyü aç')}menu.addEventListener('click',()=>{const opened=nav.classList.toggle('open');menu.setAttribute('aria-expanded',String(opened));menu.textContent=opened?'✕':'☰';menu.setAttribute('aria-label',opened?'Menüyü kapat':'Menüyü aç')});nav.querySelectorAll('a').forEach(a=>a.addEventListener('click',close));document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});const cards=[...document.querySelectorAll('.project')];document.querySelectorAll('[data-filter]').forEach(btn=>btn.addEventListener('click',()=>{const type=btn.dataset.filter;document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));cards.forEach(c=>c.hidden=type!=='all'&&c.dataset.category!==type)}));const reveal=[...document.querySelectorAll('.reveal')];if('IntersectionObserver' in window&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const obs=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('visible');obs.unobserve(e.target)}}),{threshold:.08});reveal.forEach(e=>obs.observe(e))}else reveal.forEach(e=>e.classList.add('visible'))})();
 </script>

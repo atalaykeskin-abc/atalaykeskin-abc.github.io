@@ -47,6 +47,7 @@ input,select{font:inherit;padding:10px 12px;border-radius:4px;border:1px solid v
 .badge.admin{background:var(--pink);color:#210c2a}
 .badge.uye{background:var(--cyan);color:#16233a}
 .badge.misafir{background:#ffffff22;color:var(--sub)}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:20px 0}fieldset{border:1px solid var(--edge);margin:12px 0}#p-icerik label{margin:8px 0}textarea{font:inherit;min-height:90px;padding:10px;background:#160e28;color:var(--ink);border:1px solid var(--edge)}
 </style>
 </head>
 <body>
@@ -288,6 +289,7 @@ onAuthStateChanged(auth, async user => {
   $('v-mail').textContent = user.email;
   $('v-zaman').textContent = new Date(user.metadata.lastSignInTime).toLocaleString('tr-TR');
   goster('icerik');
+  import('/editor.js').then(m => m.editorBaslat());
   yayinDurumu('cv');
   yayinDurumu('katalog');
   await listeyiYukle();
