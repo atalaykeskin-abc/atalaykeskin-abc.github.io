@@ -7,7 +7,7 @@
 | `yetki.js` | Firebase app, rol okuma/yazma (koleksiyon: `yetkiler`) |
 | `auth.js` | Ana sayfa giriş + admin menü linki |
 | `manage.html` | Admin paneli: kullanıcı ekle / sil / listele |
-| `uye/index.html` | Üye alanı (misafir+) |
+| `uye/index.html` | Üye alanı (uye+) |
 | `firestore.rules` | Sunucu tarafı erişim kuralları |
 
 Belge yolu: **`yetkiler/{e-posta-küçük-harf}`**

@@ -33,7 +33,7 @@ service cloud.firestore {
       allow create, update: if isAdmin()
         && request.resource.data.keys().hasAll(['email', 'role'])
         && request.resource.data.email == emailId
-        && request.resource.data.role in ['admin', 'uye'];
+        && request.resource.data.role in ['admin', 'uye', 'misafir'];
 
       allow delete: if isAdmin() && emailId != myEmail();
     }

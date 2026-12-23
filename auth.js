@@ -13,11 +13,13 @@ const button = document.getElementById('account');
 const message = document.getElementById('auth-message');
 const menu = document.getElementById('menu');
 const manageLink = document.getElementById('manageLink');
+const memberLink = document.getElementById('memberLink');
 
 onAuthStateChanged(auth, async user => {
   const name = user?.displayName?.split(' ')[0];
-  button.textContent = user ? (name ? 'Çıkış yap · ' + name : 'Çıkış yap') : 'Google ile giriş yap';
-  button.disabled = false;
+  button.textContent = name ? 'Çıkış yap · ' + name : 'Çıkış yap';
+  button.hidden = !user;
+  if (memberLink) memberLink.textContent = user ? 'Üye Alanı' : 'Üye Girişi';
   message.textContent = '';
 
   if (manageLink) {
