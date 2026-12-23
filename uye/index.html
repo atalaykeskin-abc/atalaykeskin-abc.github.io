@@ -106,7 +106,7 @@ onAuthStateChanged(auth, async user => {
   if (!user) { goster('giris'); return; }
   goster('durum');
   const rol = await rolAl(user);
-  if (!yetkiYeterli(rol, 'misafir')) {
+  if (!yetkiYeterli(rol, 'uye')) {
     $('yz-mail').textContent = user.email;
     goster('yetkisiz'); return;
   }
