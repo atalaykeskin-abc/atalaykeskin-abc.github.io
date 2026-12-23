@@ -1,1 +1,132 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#131025">
+<title>Üye Alanı • Atalay Keskin</title>
+<link rel="icon" href="/favicon.ico">
+<style>
+:root{color-scheme:dark;--ink:#fff8fa;--sub:#e2d7ed;--navy:#120d28;--panel:#211333;--edge:#ffffff24;--pink:#ff5baf;--orange:#ff995d;--cyan:#53e9f4;--purple:#8e5afa;--sun:#ffe194}
+*{box-sizing:border-box}body{margin:0;background:var(--navy);color:var(--ink);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.6;min-height:100dvh;display:grid;place-items:center;padding:24px}
+a{color:var(--cyan)}
+.wrap{width:min(680px,100%)}
+.panel{background:var(--panel);border:1px solid var(--edge);padding:38px;position:relative;overflow:hidden}
+.panel:before{content:"";position:absolute;inset:0 0 auto 0;height:7px;background:linear-gradient(90deg,var(--pink),var(--orange),var(--cyan),var(--purple))}
+.eyebrow{color:var(--cyan);letter-spacing:.32em;text-transform:uppercase;font-size:12px;font-weight:850}
+h1{font-family:Impact,'Arial Black',system-ui,sans-serif;text-transform:uppercase;font-size:clamp(34px,7vw,58px);line-height:1.05;margin:12px 0 16px}
+p{color:var(--sub);margin:0 0 20px}
+.btn{display:inline-flex;align-items:center;gap:10px;text-transform:uppercase;font-size:13px;font-weight:900;letter-spacing:.12em;border-radius:4px;padding:15px 24px;border:2px solid transparent;cursor:pointer;transition:transform .2s,box-shadow .2s;text-decoration:none}
+.btn:hover{transform:translateY(-3px);box-shadow:0 12px 35px #ff69ac44}
+.btn-primary{background:var(--pink);color:#210c2a}
+.btn-secondary{border-color:#fff8;background:#190e2980;color:#fff}
+.role-tag{display:inline-block;background:var(--cyan);color:#16233a;font-weight:900;font-size:12px;letter-spacing:.15em;text-transform:uppercase;padding:6px 12px;border-radius:3px;margin-bottom:18px}
+.role-tag.admin{background:var(--pink);color:#210c2a}
+.guard{border:1px solid #ff5baf55;background:#2a1439;padding:22px;border-radius:4px}
+.guard h2{font-family:Impact,'Arial Black',sans-serif;text-transform:uppercase;font-size:26px;margin:0 0 8px;color:var(--pink)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:14px;margin:14px 0 22px}
+.kv dt{color:var(--cyan);font-weight:800;text-transform:uppercase;font-size:11px;letter-spacing:.12em;padding-top:3px}
+.kv dd{margin:0;color:var(--sub);overflow-wrap:anywhere}
+.admin-box{margin-top:22px;border-top:1px dashed var(--edge);padding-top:18px}
+.admin-box h3{font-family:Impact,'Arial Black',sans-serif;text-transform:uppercase;font-size:20px;color:var(--orange);margin:0 0 10px}
+ul{color:var(--sub);font-size:14px;padding-left:18px;margin:0 0 16px}
+#durum{text-align:center;color:var(--sub);font-size:14px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="panel">
+    <div class="eyebrow">KeskinTekno • Üye Alanı</div>
+    <h1>Yetki bazlı giriş</h1>
 
+    <div id="durum">Oturum denetleniyor…</div>
+
+    <div id="giris" hidden>
+      <p>Bu alan yalnızca yetkili kullanıcılara açıktır. Devam etmek için Google hesabınızla giriş yapın.</p>
+      <button class="btn btn-primary" id="girisBtn" type="button">Google ile giriş yap</button>
+      <a class="btn btn-secondary" href="/" style="margin-left:10px">← Siteye dön</a>
+    </div>
+
+    <div id="yetkisiz" class="guard" hidden>
+      <h2>Yetkiniz bulunmuyor</h2>
+      <p><b id="yz-mail"></b> hesabı bu alan için tanımlı değil. Erişim talebiniz için site sahibiyle iletişime geçin.</p>
+      <button class="btn btn-secondary" id="cikisBtn1" type="button">Farklı hesapla dene</button>
+    </div>
+
+    <div id="icerik" hidden>
+      <span class="role-tag" id="rolTag">Üye</span>
+      <dl class="kv">
+        <dt>Hesap</dt><dd id="v-ad"></dd>
+        <dt>E-posta</dt><dd id="v-mail"></dd>
+        <dt>Son giriş</dt><dd id="v-zaman"></dd>
+      </dl>
+      <p>Bu alana erişiminiz onaylandı. Aşağıdaki kaynaklar rolünüze göre listelenir.</p>
+      <ul id="kaynaklar"></ul>
+
+      <div class="admin-box" id="adminBox" hidden>
+        <h3>Yönetici alanı</h3>
+        <ul>
+          <li>Üye listesini görüntüle / düzenle</li>
+          <li>Erişim isteklerini onayla</li>
+          <li>İçerik yönetimi</li>
+        </ul>
+        <a class="btn btn-primary" href="https://console.firebase.google.com" target="_blank" rel="noopener noreferrer">Firebase Konsolu ↗</a>
+      </div>
+
+      <br><button class="btn btn-secondary" id="cikisBtn2" type="button">Çıkış yap</button>
+    </div>
+  </div>
+</main>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
+import { signInWithPopup, onAuthStateChanged, signOut }
+  from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import { authAl, provider, rolAl, yetkiYeterli, ROL_ACIKLAMA } from '/yetki.js';
+
+const app = initializeApp({
+  apiKey:'AIzaSyA8qvTyta0azhben29olnyDLpGa0l5HST8',
+  authDomain:'keskintekno-11267.firebaseapp.com',
+  projectId:'keskintekno-11267',
+  appId:'1:1043582548593:web:d3c1226920d772768879d0'
+});
+const auth = authAl(app);
+
+const $ = id => document.getElementById(id);
+const goster = id => ['durum','giris','yetkisiz','icerik'].forEach(k => $(k).hidden = k !== id);
+
+$('girisBtn').onclick = async () => {
+  $('girisBtn').disabled = true;
+  try { await signInWithPopup(auth, provider); }
+  catch (e) { if (e.code !== 'auth/popup-closed-by-user') alert('Giriş tamamlanamadı.'); }
+  finally { $('girisBtn').disabled = false; }
+};
+$('cikisBtn1').onclick = $('cikisBtn2').onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, user => {
+  if (!user) { goster('giris'); return; }
+  const rol = rolAl(user);
+  if (!yetkiYeterli(rol, 'misafir')) {
+    $('yz-mail').textContent = user.email;
+    goster('yetkisiz'); return;
+  }
+  $('rolTag').textContent = ROL_ACIKLAMA[rol];
+  $('rolTag').className = 'role-tag' + (rol === 'admin' ? ' admin' : '');
+  $('v-ad').textContent   = user.displayName ?? '—';
+  $('v-mail').textContent = user.email;
+  $('v-zaman').textContent = new Date(user.metadata.lastSignInTime).toLocaleString('tr-TR');
+  $('kaynaklar').innerHTML =
+    '<li>Muayene prosedür şablonları (PDF)</li>' +
+    '<li>Periyodik kontrol formları</li>' +
+    (yetkiYeterli(rol, 'uye')
+      ? '<li>NDT Dijital Araçlar beta erişimi</li><li>Excel makro kütüphanesi</li>' : '') +
+    (rol === 'admin' ? '<li>KeskinCore geliştirme dokümanları</li>' : '');
+  $('adminBox').hidden = rol !== 'admin';
+  goster('icerik');
+});
+</script>
+</body>
+</html>
