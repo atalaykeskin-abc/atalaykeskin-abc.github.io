@@ -3,10 +3,30 @@ import { bilgiAl } from '/yayin.js';
 import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 
 const BOLUM = { top: 'Ana bölüm', hakkimda: 'Hakkımda', uzmanlik: 'Uzmanlık', projeler: 'Projeler', yolculuk: 'Kariyer', iletisim: 'İletişim', footer: 'Alt bilgi' };
-const OGE = '.tile,.project,.step,.badge,.about-copy>p,.actions>a,#iletisim a.btn';
+const OGE = '.ek,.grid>article,.tile,.project,.step,.badge,.about-copy>p,.actions>a,#iletisim a.btn';
 const $ = id => document.getElementById(id);
 const yap = (tag, props = {}, ...alt) => { const e = Object.assign(document.createElement(tag), props); e.append(...alt); return e; };
 let veri, kaynak, aktif;
+const BOS_RESIM = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22200%22%3E%3Crect width=%22100%25%22 height=%22100%25%22 fill=%22%23999%22/%3E%3C/svg%3E';
+// [hedef kap, kap yoksa oluşturulacak sınıf, HTML]
+const YENI = {
+  'Başlık': ['', '', '<h3 class="ek">Yeni başlık</h3>'],
+  'Paragraf': ['.about-copy', '', '<p class="ek">Yeni paragraf</p>'],
+  'Kart': ['.grid', 'grid', '<article class="ek tile reveal"><div class="symbol">◆</div><h3>Yeni kart</h3><p>Açıklama</p></article>'],
+  'Proje': ['#projectGrid', 'grid', '<article class="ek project reveal" data-category="ndt"><div class="project-art"><b>YP</b></div><div class="project-body"><div class="project-label">Alan</div><h3>Yeni proje</h3><p>Açıklama</p><div class="project-foot">Firma · Şehir</div></div></article>'],
+  'Kariyer adımı': ['.steps', 'steps', '<article class="ek step reveal"><b>Yıl</b><h3>Görev</h3><p>Açıklama</p></article>'],
+  'Rozet': ['.badges', 'badges', '<span class="ek badge">Yeni rozet</span>'],
+  'Buton': ['.actions', 'actions', '<a class="ek btn btn-secondary" href="#iletisim">Yeni buton</a>'],
+  'Resim': ['', '', `<img class="ek" src="${BOS_RESIM}" alt="Resim" style="max-width:100%;height:auto">`]
+};
+
+function ekleOge(kok, tur) {
+  const [secici, sinif, html] = YENI[tur];
+  const govdesi = kok.querySelector('.about-copy')?.parentElement || kok.querySelector('.wrap') || kok;
+  let kap = secici && kok.querySelector(secici);
+  if (!kap && sinif) kap = govdesi.appendChild(yap('div', { className: sinif }));
+  (kap || govdesi).insertAdjacentHTML('beforeend', html);
+}
 
 const alan = (ad, deger, degis, tip = 'text') => {
   const i = yap(deger.length > 60 ? 'textarea' : 'input');
@@ -62,9 +82,15 @@ function bolumCiz(id) {
     const f = yap('div');
     for (const c of kopya.children) gez(c, f, ciz);
     f.oninput = () => veri.html[id] = kopya.innerHTML;
-    p.replaceChildren(f, yap('div', { className: 'form-row' }, dugme('Bu bölümü varsayılana döndür', () => {
+    const ekler = yap('div', { className: 'form-row' }, yap('strong', { textContent: 'Yeni eleman:' }),
+      ...Object.keys(YENI).map(t => dugme('+ ' + t, () => { ekleOge(kopya, t); ciz(); f.lastElementChild?.scrollIntoView({ block: 'nearest' }); })));
+    const menuSil = veri.ek.some(e => e.id === id) ? [dugme('Bu menüyü ve içeriğini sil', () => {
+      if (!confirm('Menü ve içeriği silinsin mi?')) return;
+      veri.ek = veri.ek.filter(e => e.id !== id); delete veri.html[id]; sekmeSil(id);
+    }, 'btn-danger')] : [];
+    p.replaceChildren(ekler, f, yap('div', { className: 'form-row' }, ...menuSil, ...(menuSil.length ? [] : [dugme('Bu bölümü varsayılana döndür', () => {
       if (confirm('Bölüm ilk haline dönsün mü?')) { delete veri.html[id]; bolumCiz(id); }
-    }, 'btn-danger')));
+    }, 'btn-danger')])));
   };
   const onceki = veri.html[id];
   ciz();
@@ -91,6 +117,39 @@ function ayarCiz() {
     alan('Üst sol ad', a.marka || 'ATALAY KESKİN', x => a.marka = x),
     alan('Vurgu rengi', a.renk1 || '#ff5baf', x => a.renk1 = x, 'color'),
     ...menu, ...goster);
+}
+
+let sekmeSil, sekmeEkle;
+
+// Yeni menünün bölümü (site.js aynı kimlikle oluşturur)
+function bolumOlustur(e) {
+  const s = kaynak.createElement('section');
+  s.id = e.id; s.className = 'skills section';
+  s.innerHTML = '<div class="wrap"><div class="section-head"><div class="eyebrow"></div><h2 class="display"></h2></div></div>';
+  s.querySelector('.eyebrow').textContent = s.querySelector('h2').textContent = e.ad;
+  kaynak.querySelector('main').append(s);
+}
+
+function yeniMenuCiz() {
+  let ad = '', adres = '';
+  $('p-icerik').replaceChildren(
+    alan('Menü adı', '', x => ad = x.trim()),
+    alan('Dış bağlantı (boş bırakırsan sitede yeni bölüm açılır)', '', x => adres = x.trim()),
+    dugme('+ Menüye ekle', () => {
+      if (!ad) return alert('Menü adını yazın.');
+      const e = { id: 'ek-' + Date.now(), ad };
+      if (adres) e.href = adres;
+      veri.ek.push(e);
+      if (!e.href) bolumOlustur(e);
+      sekmeEkle(e).click();
+    }, 'btn-primary'));
+}
+
+function baglantiCiz(e) {
+  $('p-icerik').replaceChildren(
+    alan('Menü adı', e.ad, x => e.ad = x),
+    alan('Bağlantı adresi', e.href, x => e.href = x),
+    dugme('Bu menüyü sil', () => { veri.ek = veri.ek.filter(x => x !== e); sekmeSil(e.id); }, 'btn-danger'));
 }
 
 async function kaydet() {
@@ -122,18 +181,29 @@ export async function editorBaslat() {
     yap('div', { id: 'm-site', className: 'msg' }));
   const tabs = yap('nav', { className: 'tabs' });
   const sec = (b, is, site) => {
-    [...tabs.children].forEach(x => x.className = 'btn ' + (x === b ? 'btn-primary' : 'btn-secondary'));
+    [...tabs.children].forEach(x => x.classList.toggle('on', x === b));
     paneller.forEach(p => p.hidden = true);
     icerik.hidden = alt.hidden = !site;
     is();
   };
-  const ekle = (ad, is, site) => { const b = dugme(ad, () => sec(b, is, site)); tabs.append(b); return b; };
-  paneller[0].before(tabs, icerik, alt);
+  const ekle = (ad, is, site) => { const b = yap('button', { type: 'button', className: 'tab', textContent: ad, onclick: () => sec(b, is, site) }); tabs.append(b); return b; };
+  const kutu = yap('div', { className: 'kutu' }, icerik, alt);
+  paneller[0].before(tabs, kutu);
+  kutu.append(...paneller);
   try {
     const [html, kayit] = await Promise.all([fetch('/index.html', { cache: 'no-store' }).then(r => r.text()), bilgiAl('site')]);
     kaynak = new DOMParser().parseFromString(html, 'text/html');
-    veri = { html: {}, ayar: {}, ...JSON.parse(kayit?.json || '{}') };
+    veri = { html: {}, ayar: {}, ek: [], ...JSON.parse(kayit?.json || '{}') };
+    let arti;
+    sekmeEkle = e => {
+      const b = ekle(e.ad, () => e.href ? baglantiCiz(e) : bolumCiz(e.id), true);
+      b.dataset.id = e.id; if (arti) arti.before(b);
+      return b;
+    };
+    sekmeSil = id => { tabs.querySelector(`[data-id="${id}"]`).remove(); tabs.firstElementChild.click(); };
     for (const [id, ad] of Object.entries(BOLUM)) ekle(ad, () => bolumCiz(id), true);
+    veri.ek.forEach(e => { if (!e.href) bolumOlustur(e); sekmeEkle(e); });
+    arti = ekle('+ Yeni menü', yeniMenuCiz, true);
     ekle('Genel ayarlar', ayarCiz, true);
   } catch (e) { icerik.textContent = 'İçerik okunamadı: ' + (e.code || e.message); }
   basliklar.forEach((h, i) => ekle(h.textContent, () => paneller[i].hidden = false, false));

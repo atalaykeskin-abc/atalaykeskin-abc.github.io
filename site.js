@@ -21,6 +21,17 @@
   };
 
   window.siteUygula = () => {
+    for (const e of v.ek || []) {
+      const href = e.href || '#' + e.id;
+      if (/^\s*javascript:/i.test(href)) continue;
+      const l = Object.assign(document.createElement('a'), { href, textContent: e.ad });
+      document.getElementById('memberLink')?.before(l);
+      if (e.href) continue;
+      const s = Object.assign(document.createElement('section'), { id: e.id, className: 'skills section' });
+      s.innerHTML = '<div class="wrap"><div class="section-head"><div class="eyebrow"></div><h2 class="display"></h2></div></div>';
+      s.querySelector('.eyebrow').textContent = s.querySelector('h2').textContent = e.ad;
+      document.querySelector('main')?.append(s);
+    }
     for (const [id, html] of Object.entries(v.html || {})) {
       const el = document.getElementById(id) || document.querySelector(id);
       if (!el) continue;

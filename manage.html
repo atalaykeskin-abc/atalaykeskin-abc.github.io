@@ -47,7 +47,15 @@ input,select{font:inherit;padding:10px 12px;border-radius:4px;border:1px solid v
 .badge.admin{background:var(--pink);color:#210c2a}
 .badge.uye{background:var(--cyan);color:#16233a}
 .badge.misafir{background:#ffffff22;color:var(--sub)}
-.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:20px 0}fieldset{border:1px solid var(--edge);margin:12px 0}#p-icerik label{margin:8px 0}textarea{font:inherit;min-height:90px;padding:10px;background:#160e28;color:var(--ink);border:1px solid var(--edge)}
+.wrap{width:min(1040px,100%)}
+.tabs{display:flex;flex-wrap:wrap;margin-top:20px;background:linear-gradient(#f4f4f4,#d6d6d6);border-radius:4px 4px 0 0;overflow:hidden}
+.tab{flex:1 0 auto;border:0;border-right:1px solid #bbb;border-bottom:1px solid #fff;background:linear-gradient(#f2f2f2,#d4d4d4);color:#666;padding:15px 18px;font:600 12px system-ui;text-transform:uppercase;cursor:pointer}
+.tab:nth-child(3n+1){--r:#6a9bb5}.tab:nth-child(3n+2){--r:#00b5a0}.tab:nth-child(3n){--r:#3592e3}
+.tab:hover,.tab.on{background:var(--r);color:#fff}
+.kutu{--ink:#263238;--sub:#546e7a;--edge:#0000001f;--cyan:#0a7a89;background:linear-gradient(#fff,#eef0f1);color:var(--ink);padding:20px;border-radius:0 0 6px 6px;box-shadow:0 12px 20px -10px #0009}
+.kutu .btn-secondary{background:#e8eaec;border-color:#b8bec2;color:#37474f}
+.kutu :is(input,select,textarea){background:#fff;color:#263238;border:1px solid #c5cbd0}
+fieldset{border:1px solid var(--edge);margin:12px 0}#p-icerik label{margin:8px 0}textarea{font:inherit;min-height:90px;padding:10px;background:#160e28;color:var(--ink);border:1px solid var(--edge)}
 </style>
 </head>
 <body>
