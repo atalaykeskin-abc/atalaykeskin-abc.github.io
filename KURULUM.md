@@ -1,33 +1,71 @@
-# Üye Alanı Kurulum Paketi
+# Firestore tabanlı yetki sistemi
 
-## İçerik
-- `yetki.js` → site kök dizinine (`/yetki.js`)
-- `uye/index.html` → `/uye/index.html`
-- Nav linki: `index.html` içindeki menüde İletişim linkinden sonra:
-  `<a href="/uye/">Üye Alanı</a>`
+## Mimari
 
-## Kurulum adımları
-1. Depoya iki dosyayı yerleştirin (GitHub web arayüzü: Add file → Upload files).
-2. `index.html` nav menüsüne linki ekleyin.
-3. Firebase Console → Authentication → Settings → Authorized domains içinde
-   `atalaykeskin-abc.github.io` listeli olduğunu doğrulayın.
+| Bileşen | Görev |
+|---------|--------|
+| `yetki.js` | Firebase app, rol okuma/yazma (koleksiyon: `yetkiler`) |
+| `auth.js` | Ana sayfa giriş + admin menü linki |
+| `manage.html` | Admin paneli: kullanıcı ekle / sil / listele |
+| `uye/index.html` | Üye alanı (misafir+) |
+| `firestore.rules` | Sunucu tarafı erişim kuralları |
 
-## Kullanıcı ekleme
-`yetki.js` içindeki `YETKILER` listesine e-posta → rol ekleyin:
-- `admin` : tam yetki + yönetici paneli
-- `uye`   : standart içerik
-- `misafir`: salt görüntüleme
+Belge yolu: **`yetkiler/{e-posta-küçük-harf}`**
+
+Alanlar:
+- `email` (string) — belge kimliği ile aynı
+- `role` — `admin` | `uye` | `misafir`
+- `not` (isteğe bağlı)
+- `updatedAt` (timestamp)
+
+## Firebase Console adımları (bir kez)
+
+### 1. Firestore’u aç
+1. [Proje özeti](https://console.firebase.google.com/project/keskintekno-11267/overview)
+2. **Build → Firestore Database → Create database**
+3. Production mode seçin → konum (ör. `eur3` veya size yakın)
+
+### 2. Güvenlik kurallarını yayınla
+1. Firestore → **Rules**
+2. Depodaki `firestore.rules` içeriğini yapıştır → **Publish**
+
+### 3. İlk admin belgesi (bootstrap)
+Kurallar, admin kontrolünü yine `yetkiler` koleksiyonundan okur. Bu yüzden **ilk admin’i Console’dan** eklemeniz gerekir:
+
+1. Firestore → **Data** → **Start collection**
+2. Collection ID: `yetkiler`
+3. Document ID: `atalaykeskin@gmail.com` (tamamen küçük harf)
+4. Alanlar:
+   - `email` (string): `atalaykeskin@gmail.com`
+   - `role` (string): `admin`
+5. Save
+
+Bundan sonra yeni kullanıcılar **Yönetim Paneli** (`/manage.html`) üzerinden eklenir; kodda sabit liste yoktur.
+
+### 4. Authorized domains
+Authentication → Settings → Authorized domains içinde:
+- `atalaykeskin-abc.github.io`
+- `localhost` (geliştirme)
+
+## Roller
+
+| Rol | Üye alanı | Yönetim paneli |
+|-----|-----------|----------------|
+| misafir | salt okuma | hayır |
+| uye | geniş içerik | hayır |
+| admin | tam | evet |
+
+## CLI ile kural deploy (isteğe bağlı)
+
+```bash
+npm i -g firebase-tools
+firebase login
+firebase use keskintekno-11267
+firebase deploy --only firestore:rules
+```
+
+`firebase.json` depoda `firestore.rules` dosyasına işaret eder.
 
 ## Güvenlik notu
-Beyaz liste istemci tarafındadır (UX kapısı). Gerçek içerik koruması için
-içerikleri Firestore'da tutun ve güvenlik kuralında e-posta kontrolü yapın:
 
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{db}/documents {
-    match /icerikler/{doc} {
-      allow read: if request.auth != null &&
-        request.auth.token.email in ['atalaykeskin@gmail.com'];
-    }
-  }
-}
+İstemci tarafı gizleme yalnızca UX’tir. Asıl koruma `firestore.rules` ile sağlanır. Hassas dosyaları GitHub Pages’e koymayın; Firestore / Storage + kurallar kullanın.

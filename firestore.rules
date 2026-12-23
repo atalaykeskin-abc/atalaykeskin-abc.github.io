@@ -1,0 +1,54 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null && request.auth.token.email != null;
+    }
+
+    function myEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function yetkiDoc(email) {
+      return get(/databases/$(database)/documents/yetkiler/$(email));
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/yetkiler/$(myEmail()))
+        && yetkiDoc(myEmail()).data.role == 'admin';
+    }
+
+    function isYetkili() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/yetkiler/$(myEmail()))
+        && yetkiDoc(myEmail()).data.role in ['admin', 'uye', 'misafir'];
+    }
+
+    match /yetkiler/{emailId} {
+      allow get: if signedIn() && (emailId == myEmail() || isAdmin());
+      allow list: if isAdmin();
+
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasAll(['email', 'role'])
+        && request.resource.data.email == emailId
+        && request.resource.data.role in ['admin', 'uye', 'misafir'];
+
+      allow delete: if isAdmin() && emailId != myEmail();
+    }
+
+    match /icerikler/{docId} {
+      allow read: if isYetkili();
+      allow write: if isAdmin();
+    }
+
+    match /yonetim/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
