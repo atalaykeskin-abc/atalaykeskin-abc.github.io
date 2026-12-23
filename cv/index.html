@@ -1,1 +1,29 @@
-
+<!doctype html>
+<html lang="tr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Özgeçmiş • Atalay Keskin</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;text-align:center;background:#120d28;color:#fff8fa;font:16px system-ui}a{color:#53e9f4}</style>
+<p id="durum">Özgeçmiş açılıyor…</p>
+<a id="indir" hidden>CV’yi indir (PDF)</a>
+<p><a href="/">← Ana sayfaya dön</a></p>
+<script type="module">
+const ESKI = '/atalay-keskin-cv-2026.pdf';
+try {
+  const { bilgiAl, pdfAl } = await import('/yayin.js');
+  const m = await bilgiAl('cv');
+  if (!m) location.replace(ESKI);
+  else {
+    const url = URL.createObjectURL(await pdfAl('cv', m));
+    const a = document.getElementById('indir');
+    a.href = url; a.download = 'atalay-keskin-cv.pdf'; a.hidden = false;
+    document.getElementById('durum').textContent = 'Özgeçmiş hazır.';
+    // PDF görüntüleyicisi olmayan tarayıcılarda (çoğu Android) indirme bağlantısı kalır
+    if (navigator.pdfViewerEnabled) location.replace(url);
+  }
+} catch (e) {
+  console.warn(e);
+  location.replace(ESKI);
+}
+</script>
+</html>
