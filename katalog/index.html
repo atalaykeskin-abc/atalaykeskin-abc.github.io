@@ -8,13 +8,14 @@ main:after{content:"";position:absolute;inset:0;background:linear-gradient(114de
 header button{padding:5px 9px;font-size:13px;min-width:0}
 @media(max-height:520px){main{width:min(86vw,60vh)}body{gap:6px}small{display:none}}
 </style>
-<header><a href="/">Atalay Keskin</a><button id="sound" aria-pressed="false">Sesi dene</button><a href="Atalay-Keskin.pdf" download>PDF indir ↓</a></header>
+<header><a href="/">Atalay Keskin</a><button id="sound" aria-pressed="false">Sesi dene</button><a id="pdf" href="Atalay-Keskin.pdf" download>PDF indir ↓</a></header>
 <main id="book"><img id="under" alt=""><section id="sheet"><img id="face" alt=""></section></main>
 <nav><button id="prev">‹ Geri</button><span id="num" aria-live="polite"></span><button id="next">İleri ›</button></nav>
 <small>Sayfayı tutup sağa veya sola çekin</small><a href="mailto:atalaykeskin@gmail.com">atalaykeskin@gmail.com</a>
 <script>
 const el=id=>document.getElementById(id),book=el('book'),sheet=el('sheet'),face=el('face'),under=el('under'),prev=el('prev'),next=el('next');
-const names=['Kapak','Profil','NDT yetkinlikleri','Saha uygulamaları','Deneyim','İletişim'],pics=names.map((_,i)=>{let a=new Image();a.src=(i+1)+'.jpg';return a})
+const resim=src=>{const a=new Image();a.src=src;return a}
+let pics=[],yukleniyor=true
 const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),sound=el('sound')
 book.append(canvas)
 const W=900,H=1125
@@ -59,8 +60,8 @@ function rustle(speed,finish=false){
  else layer(1750+speed*2900,1200,.14,.05+.19*speed,0)
 }
 function render(){
- face.src=pics[n].src;face.alt=names[n];under.src=face.src;canvas.hidden=true
- el('num').textContent=(n+1)+' / 6';prev.disabled=n===0;next.disabled=n===5;progress=0
+ face.src=pics[n].src;face.alt='Sayfa '+(n+1);under.src=face.src;canvas.hidden=true
+ el('num').textContent=(n+1)+' / '+pics.length;prev.disabled=n===0;next.disabled=n===pics.length-1;progress=0
 }
 function paint(p){
  progress=p
@@ -111,7 +112,7 @@ function settle(d,ok=true){
  requestAnimationFrame(frame)
 }
 book.onpointerdown=e=>{
- if(busy||drag||!e.isPrimary||e.button!==0)return
+ if(yukleniyor||busy||drag||!e.isPrimary||e.button!==0)return
  unlock();const rect=book.getBoundingClientRect()
  drag={id:e.pointerId,x:e.clientX,y:e.clientY,rect,time:e.timeStamp,last:e.clientX}
  book.setPointerCapture(e.pointerId)
@@ -134,9 +135,29 @@ book.onpointerup=e=>{
  else settle(Math.sign(dx),Math.abs(dx)>rect.width*.13)
 }
 book.onlostpointercapture=book.onpointercancel=e=>{if(drag&&drag.id===e.pointerId){drag=null;settle(Math.sign(progress),false)}}
-function step(d){if(!drag&&!busy){tilt=.16*d;settle(d)}}
+function step(d){if(!yukleniyor&&!drag&&!busy){tilt=.16*d;settle(d)}}
 prev.onclick=()=>step(-1);next.onclick=()=>step(1)
 onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key))step(e.key==='ArrowLeft'?-1:1)}
-render()
+// Yönetim panelinden yüklenen katalog varsa onu, yoksa depodaki resimleri göster
+async function ac(){
+ prev.disabled=next.disabled=true;el('num').textContent='Yükleniyor…'
+ try{
+ const y=await import('/yayin.js'),m=await y.bilgiAl('katalog')
+ if(m){
+ pics=(await y.sayfalariAl('katalog',m)).map(resim)
+ await Promise.all(pics.map(p=>p.decode()))
+ const a=el('pdf');let hazir=false
+ a.onclick=async e=>{
+ if(hazir)return
+ e.preventDefault()
+ try{a.href=URL.createObjectURL(await y.pdfAl('katalog',m));a.download='Atalay-Keskin.pdf';hazir=true;a.click()}
+ catch{alert('PDF indirilemedi.')}
+ }
+ }
+ }catch(e){console.warn(e);pics=[]}
+ if(!pics.length)pics=[1,2,3,4,5,6].map(i=>resim(i+'.jpg'))
+ yukleniyor=false;render()
+}
+ac()
 </script></html>
 
