@@ -44,6 +44,30 @@
     tema();
   };
 
+  // Ekranda görünen bölümün menü bağlantısını işaretler
+  const menuIzle = () => {
+    const linkler = [...document.querySelectorAll('#nav a[href^="#"]')];
+    let son = 0;
+    const sec = () => {
+      let aktif;
+      for (const l of linkler) {
+        const b = document.getElementById(l.hash.slice(1));
+        if (b && !b.hidden && b.getBoundingClientRect().top <= 120) aktif = l;
+      }
+      // Sayfanın en altında son görünen bölüm seçilir
+      if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2)
+        aktif = linkler.filter(l => !l.hidden).pop();
+      linkler.forEach(l => l === aktif ? l.setAttribute('aria-current', 'true') : l.removeAttribute('aria-current'));
+    };
+    addEventListener('scroll', () => {
+      if (son) return;
+      son = requestAnimationFrame(() => { son = 0; sec(); });
+    }, { passive: true });
+    addEventListener('resize', sec);
+    addEventListener('load', sec);
+    sec();
+  };
+
   window.siteUygula = () => {
     temaDugmesi();
     for (const e of v.ek || []) {
@@ -81,6 +105,7 @@
     if (a.baslik) document.title = a.baslik;
     if (a.aciklama) document.querySelector('meta[name=description]')?.setAttribute('content', a.aciklama);
     if (a.renk1) document.documentElement.style.setProperty('--pink', a.renk1);
+    menuIzle();
   };
 
   // Güncel sürüm değiştiyse önbelleğe yazıp sayfayı bir kez yeniler

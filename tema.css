@@ -31,3 +31,6 @@
 #tema-btn[aria-checked=true] span{left:2px}
 #tema-btn[aria-checked=true] .gunes{opacity:0}
 #tema-btn[aria-checked=true] .ay{opacity:1}
+
+#nav a[aria-current]{color:var(--pink);box-shadow:0 2px 0 currentColor}
+[data-theme=light] #nav a[aria-current]{color:#c2185b}
