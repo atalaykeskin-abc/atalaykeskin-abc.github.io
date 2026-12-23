@@ -2,6 +2,7 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebas
 import {
   getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
+import { rolAl, yetkiYeterli } from '/yetki.js';
 
 const app = initializeApp({
   apiKey: 'AIzaSyA8qvTyta0azhben29olnyDLpGa0l5HST8',
@@ -16,12 +17,19 @@ provider.setCustomParameters({ prompt: 'select_account' });
 const button = document.getElementById('account');
 const message = document.getElementById('auth-message');
 const menu = document.getElementById('menu');
+const manageLink = document.getElementById('manageLink');
 
 onAuthStateChanged(auth, user => {
   const name = user?.displayName?.split(' ')[0];
   button.textContent = user ? (name ? 'Çıkış yap · ' + name : 'Çıkış yap') : 'Google ile giriş yap';
   button.disabled = false;
   message.textContent = '';
+
+  // Yönetim linki: sadece admin rolünde görünür
+  if (manageLink) {
+    const admin = user && yetkiYeterli(rolAl(user), 'admin');
+    manageLink.hidden = !admin;
+  }
 });
 
 button.addEventListener('click', async () => {
@@ -37,6 +45,6 @@ button.addEventListener('click', async () => {
       : 'Oturum işlemi tamamlanamadı. Lütfen daha sonra tekrar deneyin.';
   } finally {
     button.disabled = false;
-    if (menu.getAttribute('aria-expanded') === 'true') menu.click();
+    if (menu && menu.getAttribute('aria-expanded') === 'true') menu.click();
   }
 });
