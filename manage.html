@@ -78,6 +78,25 @@ input,select{font:inherit;padding:10px 12px;border-radius:4px;border:1px solid v
         <dt>Son giriş</dt><dd id="v-zaman">—</dd>
       </dl>
 
+      <h2>CV ve katalog</h2>
+      <p>Yalnızca PDF yükleyin (en fazla 10 MB). Katalog sayfa resimleri otomatik hazırlanır. Yükleme bitene kadar sayfayı kapatmayın.</p>
+      <div class="form-row">
+        <label>Özgeçmiş (PDF)
+          <input id="d-cv" type="file" accept="application/pdf,.pdf">
+        </label>
+        <button class="btn btn-primary" id="y-cv" type="button">Yükle</button>
+        <button class="btn btn-danger" id="k-cv" type="button">Varsayılana dön</button>
+      </div>
+      <div class="msg" id="m-cv" role="status"></div>
+      <div class="form-row">
+        <label>Katalog (PDF)
+          <input id="d-katalog" type="file" accept="application/pdf,.pdf">
+        </label>
+        <button class="btn btn-primary" id="y-katalog" type="button">Yükle</button>
+        <button class="btn btn-danger" id="k-katalog" type="button">Varsayılana dön</button>
+      </div>
+      <div class="msg" id="m-katalog" role="status"></div>
+
       <h2>Kullanıcı yetkileri</h2>
       <p>Kayıtlar Firestore <code>yetkiler/{e-posta}</code> belgelerinde tutulur. Yeni üye eklemek için e-posta ve rol seçin.</p>
 
@@ -130,9 +149,45 @@ import {
   appAl, authAl, provider, rolAl, yetkiYeterli, ROL_ACIKLAMA,
   yetkiListesi, yetkiKaydet, yetkiSil, emailKey, rolOnbellekTemizle
 } from '/yetki.js';
+import { bilgiAl, yukle, kaldir } from '/yayin.js';
 import { signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 
 appAl();
+
+async function yayinDurumu(tur) {
+  const el = document.getElementById('m-' + tur);
+  try {
+    const x = await bilgiAl(tur);
+    el.className = 'msg';
+    el.textContent = x
+      ? `Yayında: ${x.ad}${x.sayfa ? ` (${x.sayfa} sayfa)` : ''} · ${x.updatedAt?.toDate().toLocaleString('tr-TR') ?? ''}`
+      : 'Yayında: sitedeki varsayılan dosya';
+  } catch (e) {
+    el.className = 'msg err';
+    el.textContent = 'Durum okunamadı: ' + (e.code || e.message);
+  }
+}
+
+for (const tur of ['cv', 'katalog']) {
+  const [dosya, yukleBtn, kaldirBtn, msg] = ['d', 'y', 'k', 'm'].map(h => document.getElementById(`${h}-${tur}`));
+  const calistir = async is => {
+    yukleBtn.disabled = kaldirBtn.disabled = true;
+    msg.className = 'msg';
+    try { await is(); await yayinDurumu(tur); }
+    catch (e) { msg.className = 'msg err'; msg.textContent = e.message || e.code || 'İşlem başarısız.'; }
+    finally { yukleBtn.disabled = kaldirBtn.disabled = false; }
+  };
+  yukleBtn.onclick = () => calistir(async () => {
+    if (!dosya.files[0]) throw new Error('Önce bir PDF seçin.');
+    msg.textContent = 'Hazırlanıyor…';
+    await yukle(tur, dosya.files[0], t => { msg.textContent = t; });
+    dosya.value = '';
+  });
+  kaldirBtn.onclick = () => {
+    if (confirm('Yüklenen dosya kaldırılıp varsayılana dönülsün mü?')) calistir(() => kaldir(tur));
+  };
+}
+
 const auth = authAl();
 const $ = id => document.getElementById(id);
 const goster = id => ['durum', 'giris', 'yetkisiz', 'icerik'].forEach(k => $(k).hidden = k !== id);
@@ -233,6 +288,8 @@ onAuthStateChanged(auth, async user => {
   $('v-mail').textContent = user.email;
   $('v-zaman').textContent = new Date(user.metadata.lastSignInTime).toLocaleString('tr-TR');
   goster('icerik');
+  yayinDurumu('cv');
+  yayinDurumu('katalog');
   await listeyiYukle();
 });
 </script>
