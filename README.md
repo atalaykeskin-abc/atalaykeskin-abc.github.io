@@ -5,66 +5,81 @@
   <h1>Atalay Keskin</h1>
   <p><strong>Makine Mühendisi · NDT Seviye 3</strong></p>
   <p>Çanakkale, Türkiye</p>
+  <p>
+    <a href="https://atalaykeskin-abc.github.io">🌐 Siteyi ziyaret et</a> •
+    <a href="atalay-keskin-cv-2026.pdf">📄 CV (PDF)</a>
+  </p>
 </div>
-
-## 📋 Proje Özeti
-
-**KeskinTekno** - Makine mühendisinin endüstriyel muayene, periyodik kontrol ve kalite yönetimi deneyimi üzerine kurulu profesyonel portföy sitesi.
 
 ---
 
-## ✨ Sistem Özellikleri
+## 📋 Proje Özeti
+
+**KeskinTekno** — Endüstriyel muayene, periyodik kontrol ve kalite yönetimi alanında 21+ yıllık deneyimi olan bir makine mühendisinin profesyonel portföy sitesi. Tamamen statik (HTML/CSS/JS), GitHub Pages üzerinde barındırılır; derleme adımı veya backend gerektirmez.
+
+---
+
+## ✨ Öne Çıkan Özellikler
 
 | Özellik | Açıklama |
 |---------|----------|
-| **Karanlık Mod (Dark Mode)** | `color-scheme: dark` ile sistem renk şeması, okuyucunun oculu bir deneyim sağlar |
-| **Yanıt Verici Tasarım (Responsive)** | Tüm cihaz türlerinde (mobil, tablet, masaüstü) sorunsuz erişim için media queries ve esnek grid |
-| **Erişilebilirlik (Accessibility)** | `prefers-reduced-motion` medya sorgusu ile hareket azaltma tercihi desteklenir |
-| **Google OAuth Otentifikasyonı** | Firebase Authentication ile güvenli Google ile giriş/çıkış functionality'sı |
-| **Intersection Observer API** | Sayfa öğelerinin scroll sırasında görünür olduğu an algılanarak animasyonları tetikleme |
-| **Karanlık Tema Tasarımı** | Özel CSS değişkenler (--ink, --navy, --panel, --edge, --pink, --orange, --cyan, --purple, --sun) ile tutarlı renk paleti |
+| **Retro-futuristik hero tasarımı** | CSS ile çizilen synthwave güneş, şehir silueti ve perspektif zemin — tek satır görsel kullanılmadan |
+| **Google OAuth girişi** | Firebase Authentication ile Google hesabıyla giriş/çıkış, nav çubuğunda dinamik oturum durumu |
+| **Proje filtreleme** | Yapay zekâ / NDT / Otomasyon kategorilerine göre anlık kart filtreleme (ARIA uyumlu) |
+| **Scroll animasyonları** | IntersectionObserver API ile görünüme giren öğelerde yumuşak beliriş efekti |
+| **Tam responsive tasarım** | Mobil hamburger menü, esnek grid yapısı, `clamp()` ile akışkan tipografi |
+| **Erişilebilirlik** | `prefers-reduced-motion` desteği, `focus-visible` stilleri, semantik HTML ve ARIA etiketleri |
+| **Tutarlı tema sistemi** | `--pink`, `--cyan`, `--navy` gibi CSS değişkenleriyle merkezi renk yönetimi |
 
 ---
 
 ## 🛠️ Teknoloji Yığını
 
-- **HTML5** - Semantik yapı ve erişilebilirlik
-- **CSS3** - Modern özellikler: CSS variables, Grid, Flexbox, clamp(), min(), max() fonksiyonları
-- **JavaScript** - Interaktif öğeler, auth state yönetimi, event handling
-- **Firebase Authentication** - Google Auth Provider ile OAuth 2.0 entegrasyonu
-- **GitHub Pages** - Ücretsel hosting ve CI/CD entegrasyonu
+- **HTML5** — Semantik yapı, erişilebilir işaretleme
+- **CSS3** — CSS Variables, Grid, Flexbox, `clamp()`, `min()`, `max()`, `clip-path`, `mask-image`
+- **JavaScript (ES Modules)** — Oturum yönetimi, olay işleme, DOM animasyonları; harici bağımlılık yok
+- **Firebase Authentication** — Google Auth Provider ile OAuth 2.0
+- **GitHub Pages** — Barındırma ve sürekli yayın
 
 ---
 
-## 📁 Bölümler
+## 📁 Site Haritası
 
-1.  👤 **Hakkımda** - Mesleci geçmiş, uzmanlık alanları ve kişisel bilgi
-2.  🎯 **Uzmanlık** - NDT seviye 3, periyodik kontrol, kalite yönetimi yetkinlikleri
-3.  💼 **Projeler** - Saha uygulamaları, bitirme projeleri ve yazılım araçları
-4.  📈 **Kariyer** - Deneyim kronolojisi ve eğitim geçmişi
-5.  📫 **İletişim** - İletişim bilgileri ve sosyal bağlantılar
-
----
-
-## 🎯 Hedef Kitle
-
-- Endüstriyel muayene ve periyodik kontrol profesyonelleri
-- Mühendislik sektörü iş verenleri ve rekrutörler
-- İş ortakları ve iş birimleri
-- Teknik yetkinler ve akademisyenler
-- Similar yetkinliklerdeki profesyonellar
+| Bölüm | İçerik |
+|-------|--------|
+| **Hero** | İsim, unvan, hızlı eylem butonları (Projeler, CV, Katalog) |
+| **01 / Hakkımda** | Mesleki geçmiş, portre ve yetki rozetleri |
+| **02 / Uzmanlık** | 6 yetkinlik kartı: NDT, periyodik kontrol, akreditasyon, gaz/radyasyon, yazılım, raporlama |
+| **03 / Projeler** | Filtrelenebilir proje kartları (saha uygulamaları, bitirme projesi, yazılım araçları) |
+| **04 / Kariyer** | Kronolojik deneyim ve eğitim adımları (2004'ten günümüze) |
+| **05 / İletişim** | E-posta, LinkedIn, GitHub bağlantıları |
 
 ---
 
-## 📊 Yetkinlik Tablosu
+## 📊 Yetkinlik Özeti
 
-| Alan | Seviye | Açıklama |
-|------|--------|----------|
-| Tahribatsız muayene | Seviye 3 | Ultrasonik (UT), manyetik parcacık (MT), penetrant (PT) ve radyografik (RT) |
-| Periyodik kontrol | deneyimli | Basınçlı kaplar, kaldırma ekipmanları, rüzgâr türbinleri |
-| Kalite ve akreditasyon | deneyimli | TS EN ISO/IEC 17020, ISO 9001, ISO/IEC 17020 |
-| Web & Programlama | temel | PHP, web altyapısı, dijital belge sistemleri |
-| Teknik raporlama | deneyimli | Excel makroları, AutoCAD, SAP modüllerı |
+| Alan | Seviye | Detay |
+|------|--------|-------|
+| Tahribatsız muayene | **Seviye 3** | UT, MT, PT, RT (VT Seviye 2) |
+| Periyodik kontrol | Deneyimli | Basınçlı kaplar, kaldırma ekipmanları, rüzgâr türbinleri |
+| Kalite & akreditasyon | Deneyimli | TS EN ISO/IEC 17020 sistem yönetimi, ISO 9001 iç tetkik |
+| Web & programlama | Temel | PHP, web altyapısı, dijital belge sistemleri |
+| Teknik raporlama | Deneyimli | Excel makroları, AutoCAD, SAP modülleri |
+
+---
+
+## 🚀 Yerel Çalıştırma
+
+Statik site olduğu için herhangi bir kurulum gerekmez:
+
+```bash
+# Basit bir HTTP sunucusuyla açın
+python3 -m http.server 8000
+# veya
+npx serve
+```
+
+Firebase kimlik doğrulamasının çalışması için `atalaykeskin-abc.github.io` alan adının Firebase Console → Authentication → Authorized domains listesinde olduğundan emin olun.
 
 ---
 
@@ -78,6 +93,4 @@
 
 ## 📜 Lisans
 
-© <span id="year"></span> Atalay Keskin • Portföy
-
-<script>(()=>{'use strict';document.getElementById('year').textContent=new Date().getFullYear();})();</script>
+© 2026 Atalay Keskin • Tüm hakları saklıdır.
