@@ -63,6 +63,17 @@ export default {
           await env.DB.prepare('UPDATE siteler SET tik = tik + 1 WHERE id = ?1').bind(Number(g.id)).run();
           return cevap({ tamam: true });
         }
+        if (u.pathname === '/aktar') {
+          // Tek sorgu: ücretsiz planın istek başına sorgu sınırına takılmaz
+          const liste = (Array.isArray(g.liste) ? g.liste : []).slice(0, 500)
+            .map(s => ({ ad: String(s.ad || s.url).slice(0, 100), url: String(s.url || ''), kategori: String(s.kategori || '').slice(0, 50) }))
+            .filter(s => /^https?:\/\//i.test(s.url) && s.url.length <= 1000)
+            .map(s => ({ ...s, arama: [s.ad, s.url, s.kategori].join(' ').toLocaleLowerCase('tr') }));
+          const r = await env.DB.prepare(`INSERT INTO siteler (ad, url, kategori, arama)
+            SELECT value->>'ad', value->>'url', value->>'kategori', value->>'arama' FROM json_each(?1)
+            WHERE value->>'url' NOT IN (SELECT url FROM siteler)`).bind(JSON.stringify(liste)).run();
+          return cevap({ eklenen: r.meta.changes });
+        }
         const al = (x, n) => String(x || '').trim().slice(0, n);
         const d = [al(g.ad, 100), al(g.url, 1000), al(g.kategori, 50), al(g.notu, 300)];
         if (!d[0] || !/^https?:\/\//i.test(d[1])) return cevap({ hata: 'Ad ve geçerli bir adres gerekli' }, 400);
