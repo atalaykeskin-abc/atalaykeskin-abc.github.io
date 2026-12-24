@@ -31,3 +31,4 @@ body:has(#icerik:not([hidden])) main{margin:0 auto}
 #icerik .anamenu .on:hover{background:#e9a64a;color:#1d1236}
 #icerik .anamenu{display:flex;gap:4px}
 @media(max-width:959px){#icerik .anamenu{padding:6px;border-radius:10px;margin:14px 0}}
+.kaynak-liste{list-style:none;padding:0}.kaynak-liste li{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--edge)}.kaynak-liste li>div{flex:1 1 200px}.kaynak-liste li div div{font-size:13px;color:var(--sub)}

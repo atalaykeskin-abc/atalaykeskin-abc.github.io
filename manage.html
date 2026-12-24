@@ -94,7 +94,7 @@ fieldset{border:1px solid var(--edge);margin:12px 0}#p-icerik label{margin:8px 0
   background: rgba(255,255,255,0.08);
 }
 </style>
-<link rel="stylesheet" href="/panel.css">
+<link rel="stylesheet" href="/panel.css?v=3">
 </head>
 <body>
 <main class="wrap">
@@ -176,6 +176,17 @@ fieldset{border:1px solid var(--edge);margin:12px 0}#p-icerik label{margin:8px 0
         <button class="btn btn-danger" id="k-katalog" type="button">Varsayılana dön</button>
       </div>
       <div class="msg" id="m-katalog" role="status"></div>
+
+      <h2>Üye kaynakları</h2>
+      <p>Yüklenen PDF’leri yalnızca <strong>uye</strong> ve <strong>admin</strong> rolündekiler indirebilir (en fazla 10 MB).</p>
+      <div class="form-row">
+        <label>Başlık <input id="kp-ad" type="text"></label>
+        <label>Açıklama <input id="kp-aciklama" type="text"></label>
+        <label>PDF <input id="kp-dosya" type="file" accept="application/pdf,.pdf"></label>
+        <button class="btn btn-primary" id="kp-yukle" type="button">Yükle</button>
+      </div>
+      <div class="msg" id="kp-msg" role="status"></div>
+      <ul class="kaynak-liste" id="kp-liste"></ul>
 
       <h2>Kullanıcı yetkileri</h2>
       <p>Kayıtlar Firestore <code>yetkiler/{e-posta}</code> belgelerinde tutulur. Yeni üye eklemek için e-posta ve rol seçin.</p>
@@ -436,5 +447,6 @@ onAuthStateChanged(auth, async user => {
 })();
 </script>
 <script type="module" src="/panel.js"></script>
+<script type="module" src="/kaynak-panel.js"></script>
 </body>
 </html>
