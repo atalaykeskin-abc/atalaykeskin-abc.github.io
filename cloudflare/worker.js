@@ -44,12 +44,15 @@ export default {
       if (istek.method === 'GET') {
         const q = '%' + (u.searchParams.get('q') || '').toLocaleLowerCase('tr').replace(/[\\%_]/g, '\\$&') + '%';
         const sayfa = Math.max(1, parseInt(u.searchParams.get('sayfa'), 10) || 1);
-        const kosul = "FROM siteler WHERE arama LIKE ?1 ESCAPE '\\'";
-        const { n } = await env.DB.prepare('SELECT COUNT(*) AS n ' + kosul).bind(q).first();
+        const kat = u.searchParams.get('kategori'); // yoksa tümü, boşsa kategorisizler
+        const kosul = "FROM siteler WHERE arama LIKE ?1 ESCAPE '\\' AND (?2 IS NULL OR kategori = ?2)";
+        const { n } = await env.DB.prepare('SELECT COUNT(*) AS n ' + kosul).bind(q, kat).first();
         const { results } = await env.DB.prepare(
-          `SELECT id, ad, url, kategori, notu, tik ${kosul} ORDER BY tik DESC, ad LIMIT ${BOY} OFFSET ?2`
-        ).bind(q, (sayfa - 1) * BOY).all();
-        return cevap({ satirlar: results, toplam: n, boy: BOY });
+          `SELECT id, ad, url, kategori, notu, tik ${kosul} ORDER BY tik DESC, ad LIMIT ${BOY} OFFSET ?3`
+        ).bind(q, kat, (sayfa - 1) * BOY).all();
+        const kategoriler = (await env.DB.prepare(
+          'SELECT kategori AS ad, COUNT(*) AS n FROM siteler GROUP BY kategori ORDER BY kategori').all()).results;
+        return cevap({ satirlar: results, toplam: n, boy: BOY, kategoriler });
       }
 
       if (istek.method === 'DELETE') {
