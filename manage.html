@@ -60,6 +60,8 @@ fieldset{border:1px solid var(--edge);margin:12px 0}#p-icerik label{margin:8px 0
 .anamenu>*{border:0;border-radius:5px;background:none;color:var(--ink);padding:11px 16px;font:600 13px system-ui;text-transform:uppercase;text-decoration:none;cursor:pointer}
 .anamenu>:hover{background:#ffffff14}.anamenu>.on{background:#ff5baf;color:#1b1030}.anamenu>:last-child{margin-left:auto}
 [hidden]{display:none!important}
+#sitelerim{margin-bottom:10px;border-radius:6px}#sitelerim :is(.form-row){margin:12px 0;align-items:center}#sitelerim input{padding:10px;border-radius:4px;min-width:0;flex:1 1 150px}
+#sitelerim input[type=search]{width:100%;box-sizing:border-box}#sitelerim td .btn{padding:6px 10px;margin:2px}#sitelerim a{color:var(--cyan);font-weight:700}
 </style>
 </head>
 <body>
@@ -86,6 +88,7 @@ fieldset{border:1px solid var(--edge);margin:12px 0}#p-icerik label{margin:8px 0
     <div id="icerik" hidden>
       <nav class="anamenu" aria-label="Ana menü">
         <button type="button" id="am-site">Site Yönetimi</button>
+        <button type="button" id="am-sitelerim">Sitelerim</button>
         <button type="button" id="am-profil" class="on">Profilim</button>
         <a href="/">Ana sayfa</a>
         <a href="/uye/">Üye alanı</a>
@@ -100,6 +103,8 @@ fieldset{border:1px solid var(--edge);margin:12px 0}#p-icerik label{margin:8px 0
         <dt>Son giriş</dt><dd id="v-zaman">—</dd>
       </dl>
       </div>
+
+      <div id="sitelerim" class="kutu" hidden></div>
 
       <div id="site-yonetimi" hidden>
 
@@ -222,11 +227,14 @@ $('girisBtn').onclick = async () => {
   catch (e) { if (e.code !== 'auth/popup-closed-by-user') alert('Giriş tamamlanamadı.'); }
   finally { $('girisBtn').disabled = false; }
 };
-for (const [dugme, gorunum] of [['am-site', 'site-yonetimi'], ['am-profil', 'profil']]) {
+for (const [dugme, gorunum] of [['am-site', 'site-yonetimi'], ['am-sitelerim', 'sitelerim'], ['am-profil', 'profil']]) {
   $(dugme).onclick = () => {
     $('site-yonetimi').hidden = gorunum !== 'site-yonetimi';
     $('profil').hidden = gorunum !== 'profil';
     $('am-site').classList.toggle('on', dugme === 'am-site');
+    $('sitelerim').hidden = gorunum !== 'sitelerim';
+    $('am-sitelerim').classList.toggle('on', dugme === 'am-sitelerim');
+    if (gorunum === 'sitelerim') import('/siteler.js').then(m => m.sitelerBaslat(auth));
     $('am-profil').classList.toggle('on', dugme === 'am-profil');
   };
 }
