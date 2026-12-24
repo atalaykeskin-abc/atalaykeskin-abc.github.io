@@ -1,0 +1,31 @@
+/* Yönetim paneli: sol menülü, açık zeminli görünüm. Giriş ekranı değişmez. */
+body:has(#icerik:not([hidden])){--ink:#24193d;--sub:#5d5478;--panel:#fff;--edge:#24193d1c;--cyan:#6b3fa0;--navy:#f4f2fa;color-scheme:light;background:#f4f2fa;padding:0}
+body:has(#icerik:not([hidden])) .wrap{width:100%;max-width:1180px;margin:0 auto;padding:20px}
+body:has(#icerik:not([hidden])) .panel{background:none;border:0;padding:0;overflow:visible}
+body:has(#icerik:not([hidden])) .panel:before{display:none}
+body:has(#icerik:not([hidden])) h1{font:800 26px system-ui;text-transform:none}
+body:has(#icerik:not([hidden])) .btn-secondary{background:#fff;border-color:#cfc8e0;color:#3b2a63}
+#icerik .anamenu{--ink:#efeaff;background:#1d1236;border:0;flex-wrap:wrap;align-items:flex-start}
+#icerik .anamenu :is(button,a){font:600 14px system-ui;text-transform:none;text-align:left;color:#efeaff;background:none;border:0;border-radius:8px;padding:11px 14px;text-decoration:none;cursor:pointer;width:100%}
+#icerik .anamenu>:is(button,a),#icerik .menu-grup{width:auto}
+#icerik .anamenu :is(button,a):hover{background:#ffffff14}
+#icerik .anamenu .on{background:#e9a64a;color:#1d1236}
+#icerik .alt-menu{position:static;background:#ffffff0d;border:0;border-radius:8px;box-shadow:none}
+#icerik .alt-menu[hidden]{display:none}
+@media(min-width:960px){
+body:has(#icerik:not([hidden])){padding-left:232px}
+#icerik .anamenu{position:fixed;inset:0 auto 0 0;width:232px;margin:0;padding:18px 12px;border-radius:0;flex-direction:column;flex-wrap:nowrap;align-items:stretch;overflow-y:auto;z-index:20}
+#icerik .anamenu>:is(button,a),#icerik .menu-grup{width:100%;margin:0}
+#icerik .anamenu::before{content:"";flex:none;height:64px;background:url(/amblem.png) center/contain no-repeat;margin-bottom:14px}
+#icerik .anamenu>:last-child{margin-top:auto}
+}
+.ozet{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin:14px 0}
+.kart{background:#fff;border:1px solid var(--edge);border-radius:14px;padding:18px;box-shadow:0 6px 18px #24193d0f;color:var(--ink)}
+.kart b{display:block;font:800 32px system-ui}.kart span{color:var(--sub);font-size:13px}
+.kart:nth-child(1){border-top:4px solid #6b3fa0}.kart:nth-child(2){border-top:4px solid #e9a64a}.kart:nth-child(3){border-top:4px solid #d9548c}
+.cubuk{display:grid;grid-template-columns:minmax(90px,1fr) 2fr 40px;gap:10px;align-items:center;margin:10px 0;font-size:14px}
+.cubuk a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cubuk i{height:9px;border-radius:9px;background:linear-gradient(90deg,#6b3fa0,#e9a64a)}
+body:has(#icerik:not([hidden])){display:block}
+body:has(#icerik:not([hidden])) main{margin:0 auto}
+#icerik .menu-grup{display:block;padding:0;margin:0}
+#icerik .anamenu .on:hover{background:#e9a64a;color:#1d1236}
