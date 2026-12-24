@@ -32,3 +32,13 @@ body:has(#icerik:not([hidden])) main{margin:0 auto}
 #icerik .anamenu{display:flex;gap:4px}
 @media(max-width:959px){#icerik .anamenu{padding:6px;border-radius:10px;margin:14px 0}}
 .kaynak-liste{list-style:none;padding:0}.kaynak-liste li{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--edge)}.kaynak-liste li>div{flex:1 1 200px}.kaynak-liste li div div{font-size:13px;color:var(--sub)}
+#menu-dugme{position:fixed;top:12px;left:12px;z-index:30;width:40px;height:40px;border:0;border-radius:10px;background:#1d1236;color:#fff;font-size:18px;cursor:pointer;box-shadow:0 4px 12px #0004}
+body:has(#icerik:not([hidden])) .wrap{padding-top:64px}
+body.menu-kapali #icerik .anamenu{display:none}
+@media(min-width:960px){
+body:has(#icerik:not([hidden])) .wrap{padding-top:20px}
+body:has(#icerik:not([hidden])) #menu-dugme{left:182px}
+body.menu-kapali:has(#icerik:not([hidden])){padding-left:0}
+body.menu-kapali:has(#icerik:not([hidden])) #menu-dugme{left:12px}
+body.menu-kapali:has(#icerik:not([hidden])) .wrap{padding-left:68px}
+}
