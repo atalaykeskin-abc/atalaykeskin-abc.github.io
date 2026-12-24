@@ -92,6 +92,13 @@ fieldset{border:1px solid var(--edge);margin:12px 0}#p-icerik label{margin:8px 0
       <nav class="anamenu" aria-label="Ana menü">
         <button type="button" id="am-site">Site Yönetimi</button>
         <button type="button" id="am-sitelerim">Sitelerim</button>
+          <!-- Yeni eklenen: Araçlar menüsü -->
+        <div class="menu-grup">
+          <button type="button" id="am-araclar" aria-haspopup="true" aria-expanded="false">Araçlar</button>
+          <div class="alt-menu" id="alt-araclar" hidden>
+            <a href="#google-takvim" id="am-google-takvim">Google Takvim</a>
+          </div>
+        </div>
         <button type="button" id="am-profil" class="on">Profilim</button>
         <a href="/">Ana sayfa</a>
         <a href="/uye/">Üye alanı</a>
