@@ -86,7 +86,37 @@ export async function sitelerBaslat(auth) {
       } catch (e) { hata(e); }
     })));
 
-  kok.append(baglanti,
+  // Tarayıcının "yer imlerini dışa aktar" HTML dosyasını okur
+  const dosya = yap('input', { type: 'file', accept: '.html,.htm,text/html', hidden: true });
+  const aktarBtn = dugme('Yer imlerini içe aktar', () => dosya.click());
+  dosya.onchange = async () => {
+    try {
+      if (!dosya.files[0]) return;
+      const belge = new DOMParser().parseFromString(await dosya.files[0].text(), 'text/html');
+      const bulunan = new Map();
+      for (const a of belge.querySelectorAll('a[href]')) {
+        const adres = a.getAttribute('href');
+        if (!/^https?:\/\//i.test(adres) || adres.length > 1000) continue;
+        // Bağlantının klasörü: içinde bulunduğu listenin başlığı
+        const klasor = a.closest('dl')?.parentElement?.querySelector(':scope > h3')?.textContent || '';
+        bulunan.set(adres, { ad: a.textContent.trim() || adres, url: adres, kategori: klasor });
+      }
+      const liste = [...bulunan.values()];
+      if (!liste.length) throw new Error('Dosyada yer imi bulunamadı.');
+      if (!confirm(`${liste.length} yer imi bulundu. İçe aktarılsın mı? Kayıtlı adresler atlanır.`)) return;
+      aktarBtn.disabled = true;
+      let eklenen = 0;
+      for (let i = 0; i < liste.length; i += 500) {
+        mesaj.className = 'msg'; mesaj.textContent = `Aktarılıyor: ${i} / ${liste.length}`;
+        eklenen += (await istek('/aktar', { method: 'POST', body: JSON.stringify({ liste: liste.slice(i, i + 500) }) })).eklenen;
+      }
+      sayfa = 1; await listele();
+      mesaj.textContent = `${eklenen} yer imi eklendi, ${liste.length - eklenen} tanesi zaten kayıtlıydı.`;
+    } catch (e) { hata(e); }
+    finally { aktarBtn.disabled = false; dosya.value = ''; }
+  };
+
+  kok.append(baglanti, yap('div', { className: 'form-row' }, aktarBtn, dosya),
     yap('div', { className: 'form-row' }, ad, url, kategori, notu, kaydetBtn, dugme('Temizle', temizle)),
     ara, mesaj,
     yap('div', { className: 'table-wrap' }, yap('table', {},
