@@ -34,13 +34,15 @@ ul{color:var(--sub);font-size:14px;padding-left:18px;margin:0 0 16px}
 #durum{text-align:center;color:var(--sub);font-size:14px}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#icerik section.kart{margin:14px 0;scroll-margin-top:14px}#kaynaklar{list-style:none;padding:0}#kaynaklar li{padding:10px 0;border-top:1px solid var(--edge)}
 </style>
+<link rel="stylesheet" href="/panel.css">
 </head>
 <body>
 <main class="wrap">
   <div class="panel">
-    <div class="eyebrow">KeskinTekno • Üye Alanı</div>
-    <h1>Yetki bazlı giriş</h1>
+    <div class="eyebrow">KeskinTekno</div>
+    <h1>Üye Alanı</h1>
 
     <div id="durum">Oturum denetleniyor…</div>
 
@@ -58,27 +60,35 @@ ul{color:var(--sub);font-size:14px;padding-left:18px;margin:0 0 16px}
     </div>
 
     <div id="icerik" hidden>
-      <span class="role-tag" id="rolTag">Üye</span>
-      <dl class="kv">
-        <dt>Hesap</dt><dd id="v-ad"></dd>
-        <dt>E-posta</dt><dd id="v-mail"></dd>
-        <dt>Son giriş</dt><dd id="v-zaman"></dd>
-      </dl>
-      <p>Bu alana erişiminiz onaylandı. Aşağıdaki kaynaklar rolünüze göre listelenir.</p>
-      <ul id="kaynaklar"></ul>
+      <nav class="anamenu" aria-label="Üye menüsü">
+        <a href="#ust" class="on">Genel Bakış</a>
+        <a href="#kaynak-kart">Kaynaklar</a>
+        <a href="#profil-kart">Profilim</a>
+        <a href="/manage.html" id="adminBox" hidden>Yönetim paneli</a>
+        <a href="/">Ana sayfa</a>
+        <button id="cikisBtn2" type="button">Çıkış yap</button>
+      </nav>
 
-      <div class="admin-box" id="adminBox" hidden>
-        <h3>Yönetici alanı</h3>
-        <ul>
-          <li>Üye listesini görüntüle / düzenle</li>
-          <li>Erişim isteklerini onayla</li>
-          <li>İçerik yönetimi</li>
-        </ul>
-        <a class="btn btn-primary" href="/manage.html">Yönetim paneli ↗</a>
+      <div class="ozet" id="ust">
+        <div class="kart"><b id="k-rol">—</b><span>Yetki</span></div>
+        <div class="kart"><b id="k-sayi">—</b><span>Erişilebilir kaynak</span></div>
+        <div class="kart"><b id="k-zaman">—</b><span>Son giriş</span></div>
       </div>
 
-      <br><button class="btn btn-secondary" id="cikisBtn2" type="button">Çıkış yap</button>
-      <a class="btn btn-secondary" href="/" style="margin-left:10px">← Ana sayfaya dön</a>
+      <section class="kart" id="kaynak-kart">
+        <strong>Kaynaklar</strong>
+        <p>Aşağıdaki kaynaklar rolünüze göre listelenir.</p>
+        <ul id="kaynaklar"></ul>
+      </section>
+
+      <section class="kart" id="profil-kart">
+        <span class="role-tag" id="rolTag">Üye</span>
+        <dl class="kv">
+          <dt>Hesap</dt><dd id="v-ad"></dd>
+          <dt>E-posta</dt><dd id="v-mail"></dd>
+          <dt>Son giriş</dt><dd id="v-zaman"></dd>
+        </dl>
+      </section>
     </div>
   </div>
 </main>
@@ -124,8 +134,15 @@ onAuthStateChanged(auth, async user => {
       ? '<li>NDT Dijital Araçlar beta erişimi</li><li>Excel makro kütüphanesi</li>' : '') +
     (rol === 'admin' ? '<li>KeskinCore geliştirme dokümanları</li>' : '');
   $('adminBox').hidden = rol !== 'admin';
+  $('k-rol').textContent = ROL_ACIKLAMA[rol];
+  $('k-sayi').textContent = $('kaynaklar').children.length;
+  $('k-zaman').textContent = new Date(user.metadata.lastSignInTime).toLocaleDateString('tr-TR');
   goster('icerik');
 });
+// Seçilen menü öğesini vurgula
+document.querySelectorAll('.anamenu a[href^="#"]').forEach(a => a.addEventListener('click', () => {
+  document.querySelectorAll('.anamenu a').forEach(x => x.classList.toggle('on', x === a));
+}));
 </script>
 </body>
 </html>
