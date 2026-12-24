@@ -11,7 +11,7 @@ export async function sitelerBaslat(auth) {
   basladi = true;
   const kok = document.getElementById('sitelerim');
   const ayar = doc(dbAl(), 'yayin', 'siteler_api');
-  let api = '', sayfa = 1, duzenlenen = null, sira = 0, bekle;
+  let api = '', sayfa = 1, duzenlenen = null, sira = 0, bekle, secili = null;
 
   const mesaj = yap('div', { className: 'msg' });
   const hata = e => { mesaj.className = 'msg err'; mesaj.textContent = e.message || e.code; };
@@ -39,15 +39,28 @@ export async function sitelerBaslat(auth) {
     bekle = setTimeout(() => { sayfa = 1; listele(); }, 300);
   } });
   const govde = yap('tbody');
+  const balonlar = yap('div', { className: 'balonlar' });
+  const balonCiz = liste => {
+    const balon = (ad, deger) => yap('button', {
+      type: 'button', textContent: ad, className: secili === deger ? 'on' : '', ariaPressed: String(secili === deger),
+      onclick: () => { secili = deger; sayfa = 1; listele(); }
+    });
+    balonlar.replaceChildren(balon('Tümü', null), ...liste.map(k => balon(`${k.ad || 'Kategorisiz'} (${k.n})`, k.ad)));
+  };
   const sayfalar = yap('div', { className: 'form-row' });
 
   async function listele() {
     const no = ++sira;
     try {
-      const v = await istek(`/?sayfa=${sayfa}&q=${encodeURIComponent(ara.value.trim())}`);
+      const soru = new URLSearchParams({ sayfa, q: ara.value.trim() });
+      if (secili !== null) soru.set('kategori', secili);
+      const v = await istek('/?' + soru);
       if (no !== sira) return; // eski aramanın cevabı
       const son = Math.max(1, Math.ceil(v.toplam / v.boy));
       if (sayfa > son) { sayfa = son; return listele(); }
+      // Seçili kategoride kayıt kalmadıysa tümüne dön
+      if (secili !== null && v.kategoriler && !v.kategoriler.some(k => k.ad === secili)) { secili = null; return listele(); }
+      balonCiz(v.kategoriler || []);
       mesaj.textContent = ''; mesaj.className = 'msg';
       govde.replaceChildren(...v.satirlar.map(s => {
         const link = yap('a', { textContent: s.ad, title: s.url, target: '_blank', rel: 'noopener noreferrer' });
@@ -118,7 +131,7 @@ export async function sitelerBaslat(auth) {
 
   kok.append(baglanti, yap('div', { className: 'form-row' }, aktarBtn, dosya),
     yap('div', { className: 'form-row' }, ad, url, kategori, notu, kaydetBtn, dugme('Temizle', temizle)),
-    ara, mesaj,
+    ara, balonlar, mesaj,
     yap('div', { className: 'table-wrap' }, yap('table', {},
       yap('thead', {}, yap('tr', {}, ...['Site', 'Kategori', 'Not', 'Tık', ''].map(t => yap('th', { textContent: t })))), govde)),
     sayfalar);
