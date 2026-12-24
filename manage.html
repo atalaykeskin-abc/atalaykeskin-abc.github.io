@@ -65,6 +65,34 @@ fieldset{border:1px solid var(--edge);margin:12px 0}#p-icerik label{margin:8px 0
 .balonlar{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .balonlar button{border:1px solid #b8bec2;border-radius:999px;background:#e8eaec;color:#37474f;padding:5px 12px;font:600 12px system-ui;cursor:pointer}
 .balonlar button.on{background:#00a896;border-color:#00a896;color:#fff}
+.menu-grup {
+  position: relative;
+  display: inline-block;
+}
+
+.alt-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  min-width: 180px;
+  background: var(--panel, #1a1a2e);
+  border: 1px solid var(--edge, #333);
+  border-radius: 8px;
+  padding: 6px 0;
+  z-index: 100;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+}
+
+.alt-menu a {
+  display: block;
+  padding: 8px 16px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.alt-menu a:hover {
+  background: rgba(255,255,255,0.08);
+}
 </style>
 </head>
 <body>
