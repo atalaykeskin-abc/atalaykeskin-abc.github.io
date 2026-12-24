@@ -120,7 +120,6 @@ fieldset{border:1px solid var(--edge);margin:12px 0}#p-icerik label{margin:8px 0
       <nav class="anamenu" aria-label="Ana menü">
         <button type="button" id="am-site">Site Yönetimi</button>
         <button type="button" id="am-sitelerim">Sitelerim</button>
-          <!-- Yeni eklenen: Araçlar menüsü -->
         <div class="menu-grup">
           <button type="button" id="am-araclar" aria-haspopup="true" aria-expanded="false">Araçlar</button>
           <div class="alt-menu" id="alt-araclar" hidden>
@@ -132,6 +131,18 @@ fieldset{border:1px solid var(--edge);margin:12px 0}#p-icerik label{margin:8px 0
         <a href="/uye/">Üye alanı</a>
         <button type="button" id="cikisBtn2">Çıkış yap</button>
       </nav>
+
+      <div id="google-takvim" class="kutu" hidden>
+        <h2>Google Takvim</h2>
+        <p>Takvim etkinliklerini buradan görüntüleyebilirsiniz.</p>
+        <iframe
+          src="https://calendar.google.com/calendar/embed?src=TAKVIM_ID&ctz=Europe/Istanbul"
+          style="border:0;width:100%;min-height:600px"
+          frameborder="0"
+          scrolling="no"
+          title="Google Takvim">
+        </iframe>
+      </div>
 
       <div id="profil">
       <span class="role-tag" id="rolTag">Yönetici</span>
@@ -265,17 +276,21 @@ $('girisBtn').onclick = async () => {
   catch (e) { if (e.code !== 'auth/popup-closed-by-user') alert('Giriş tamamlanamadı.'); }
   finally { $('girisBtn').disabled = false; }
 };
+
 for (const [dugme, gorunum] of [['am-site', 'site-yonetimi'], ['am-sitelerim', 'sitelerim'], ['am-profil', 'profil']]) {
   $(dugme).onclick = () => {
     $('site-yonetimi').hidden = gorunum !== 'site-yonetimi';
     $('profil').hidden = gorunum !== 'profil';
-    $('am-site').classList.toggle('on', dugme === 'am-site');
     $('sitelerim').hidden = gorunum !== 'sitelerim';
+    $('google-takvim').hidden = true;
+    $('am-site').classList.toggle('on', dugme === 'am-site');
     $('am-sitelerim').classList.toggle('on', dugme === 'am-sitelerim');
-    if (gorunum === 'sitelerim') import('/siteler.js').then(m => m.sitelerBaslat(auth));
     $('am-profil').classList.toggle('on', dugme === 'am-profil');
+    $('am-araclar').classList.remove('on');
+    if (gorunum === 'sitelerim') import('/siteler.js').then(m => m.sitelerBaslat(auth));
   };
 }
+
 $('cikisBtn1').onclick = $('cikisBtn2').onclick = () => signOut(auth);
 
 async function listeyiYukle() {
@@ -369,6 +384,55 @@ onAuthStateChanged(auth, async user => {
   yayinDurumu('katalog');
   await listeyiYukle();
 });
+
+(() => {
+  const aracBtn = document.getElementById('am-araclar');
+  const altMenu = document.getElementById('alt-araclar');
+  if (!aracBtn || !altMenu) return;
+
+  aracBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const acik = !altMenu.hidden;
+    altMenu.hidden = acik;
+    aracBtn.setAttribute('aria-expanded', String(!acik));
+  });
+
+  // Dışarı tıklanınca kapat
+  document.addEventListener('click', (e) => {
+    if (!altMenu.hidden && !altMenu.contains(e.target) && e.target !== aracBtn) {
+      altMenu.hidden = true;
+      aracBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  // Google Takvim bağlantısına tıklanınca menüyü kapat ve takvimi göster
+  const takvimLink = document.getElementById('am-google-takvim');
+  if (takvimLink) {
+    takvimLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      altMenu.hidden = true;
+      aracBtn.setAttribute('aria-expanded', 'false');
+
+      // Diğer bölümleri gizle
+      $('site-yonetimi').hidden = true;
+      $('profil').hidden = true;
+      $('sitelerim').hidden = true;
+
+      // Takvim bölümünü göster
+      const bolum = $('google-takvim');
+      if (bolum) {
+        bolum.hidden = false;
+        bolum.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      // Menü aktiflik durumunu güncelle
+      $('am-site').classList.remove('on');
+      $('am-sitelerim').classList.remove('on');
+      $('am-profil').classList.remove('on');
+      aracBtn.classList.add('on');
+    });
+  }
+})();
 </script>
 </body>
 </html>
