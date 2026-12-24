@@ -102,6 +102,14 @@
       marka.textContent = ilk + ' ';
       marka.appendChild(document.createElement('b')).textContent = kalan.join(' ');
     }
+    // Amblem: ayar yoksa varsayılan dosya, boş metin ise gizli
+    const resim = (kap, src, sinif, onde) => {
+      if (!kap || src === '') return;
+      const i = Object.assign(document.createElement('img'), { src, className: sinif, alt: sinif === 'amblem' ? '' : 'Keskin Tecno amblemi' });
+      onde ? kap.prepend(i) : kap.append(i);
+    };
+    resim(marka, a.amblem ?? '/amblem.png', 'amblem', true);
+    resim(document.getElementById('iletisim'), a.gorsel ?? '/amblem-buyuk.webp', 'amblem-buyuk');
     if (a.baslik) document.title = a.baslik;
     if (a.aciklama) document.querySelector('meta[name=description]')?.setAttribute('content', a.aciklama);
     if (a.renk1) document.documentElement.style.setProperty('--pink', a.renk1);

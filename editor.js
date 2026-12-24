@@ -97,6 +97,23 @@ function bolumCiz(id) {
   if (onceki === undefined) delete veri.html[id]; // dokunulmadıysa kaydetme
 }
 
+// Amblem ayarı: yükle, gizle veya varsayılana dön
+function amblemAlani(ad, anahtar, varsayilan, boyut) {
+  const a = veri.ayar, on = yap('img', { alt: ad, style: 'max-width:240px;max-height:120px;align-self:start' });
+  const goster = () => { on.src = a[anahtar] || varsayilan; on.hidden = a[anahtar] === ''; };
+  goster();
+  const sec = yap('input', { type: 'file', accept: 'image/*', onchange: async e => {
+    const b = await createImageBitmap(e.target.files[0]);
+    const o = Math.min(1, boyut / Math.max(b.width, b.height));
+    const c = yap('canvas', { width: b.width * o, height: b.height * o });
+    c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+    a[anahtar] = c.toDataURL('image/webp', 0.88); goster();
+  } });
+  return yap('fieldset', {}, yap('label', {}, ad, sec), on, yap('div', { className: 'form-row' },
+    dugme('Gizle', () => { a[anahtar] = ''; goster(); }),
+    dugme('Varsayılan', () => { delete a[anahtar]; goster(); })));
+}
+
 function ayarCiz() {
   const a = veri.ayar;
   const sec = yap('select', { onchange: e => a.mod = e.target.value },
@@ -116,6 +133,8 @@ function ayarCiz() {
     alan('Arama motoru açıklaması', a.aciklama || kaynak.querySelector('meta[name=description]').content, x => a.aciklama = x),
     alan('Üst sol ad', a.marka || 'ATALAY KESKİN', x => a.marka = x),
     alan('Vurgu rengi', a.renk1 || '#ff5baf', x => a.renk1 = x, 'color'),
+    amblemAlani('Üst menü amblemi', 'amblem', '/amblem.png', 320),
+    amblemAlani('İletişim altındaki büyük görsel', 'gorsel', '/amblem-buyuk.webp', 1200),
     ...menu, ...goster);
 }
 
