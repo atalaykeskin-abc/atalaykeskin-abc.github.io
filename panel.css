@@ -29,3 +29,5 @@ body:has(#icerik:not([hidden])){display:block}
 body:has(#icerik:not([hidden])) main{margin:0 auto}
 #icerik .menu-grup{display:block;padding:0;margin:0}
 #icerik .anamenu .on:hover{background:#e9a64a;color:#1d1236}
+#icerik .anamenu{display:flex;gap:4px}
+@media(max-width:959px){#icerik .anamenu{padding:6px;border-radius:10px;margin:14px 0}}
