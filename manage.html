@@ -56,6 +56,10 @@ input,select{font:inherit;padding:10px 12px;border-radius:4px;border:1px solid v
 .kutu .btn-secondary{background:#e8eaec;border-color:#b8bec2;color:#37474f}
 .kutu :is(input,select,textarea){background:#fff;color:#263238;border:1px solid #c5cbd0}
 fieldset{border:1px solid var(--edge);margin:12px 0}#p-icerik label{margin:8px 0}textarea{font:inherit;min-height:90px;padding:10px;background:#160e28;color:var(--ink);border:1px solid var(--edge)}
+.anamenu{display:flex;flex-wrap:wrap;gap:4px;margin:14px 0 22px;padding:6px;background:#160e28;border:1px solid var(--edge);border-radius:8px}
+.anamenu>*{border:0;border-radius:5px;background:none;color:var(--ink);padding:11px 16px;font:600 13px system-ui;text-transform:uppercase;text-decoration:none;cursor:pointer}
+.anamenu>:hover{background:#ffffff14}.anamenu>.on{background:#ff5baf;color:#1b1030}.anamenu>:last-child{margin-left:auto}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -80,12 +84,24 @@ fieldset{border:1px solid var(--edge);margin:12px 0}#p-icerik label{margin:8px 0
     </div>
 
     <div id="icerik" hidden>
+      <nav class="anamenu" aria-label="Ana menü">
+        <button type="button" id="am-site">Site Yönetimi</button>
+        <button type="button" id="am-profil" class="on">Profilim</button>
+        <a href="/">Ana sayfa</a>
+        <a href="/uye/">Üye alanı</a>
+        <button type="button" id="cikisBtn2">Çıkış yap</button>
+      </nav>
+
+      <div id="profil">
       <span class="role-tag" id="rolTag">Yönetici</span>
       <dl class="kv">
         <dt>Ad</dt><dd id="v-ad">—</dd>
         <dt>E-posta</dt><dd id="v-mail">—</dd>
         <dt>Son giriş</dt><dd id="v-zaman">—</dd>
       </dl>
+      </div>
+
+      <div id="site-yonetimi" hidden>
 
       <h2>CV ve katalog</h2>
       <p>Yalnızca PDF yükleyin (en fazla 10 MB). Katalog sayfa resimleri otomatik hazırlanır. Yükleme bitene kadar sayfayı kapatmayın.</p>
@@ -145,10 +161,7 @@ fieldset{border:1px solid var(--edge);margin:12px 0}#p-icerik label{margin:8px 0
       </p>
 
       <a class="btn btn-secondary" href="https://console.firebase.google.com/project/keskintekno-11267/firestore" target="_blank" rel="noopener noreferrer">Firestore ↗</a>
-      <a class="btn btn-secondary" href="/uye/">Üye alanı</a>
-      <br><br>
-      <button class="btn btn-secondary" id="cikisBtn2" type="button">Çıkış yap</button>
-      <p><a class="back" href="/">← Ana sayfaya dön</a></p>
+      </div>
     </div>
   </div>
 </main>
@@ -209,6 +222,14 @@ $('girisBtn').onclick = async () => {
   catch (e) { if (e.code !== 'auth/popup-closed-by-user') alert('Giriş tamamlanamadı.'); }
   finally { $('girisBtn').disabled = false; }
 };
+for (const [dugme, gorunum] of [['am-site', 'site-yonetimi'], ['am-profil', 'profil']]) {
+  $(dugme).onclick = () => {
+    $('site-yonetimi').hidden = gorunum !== 'site-yonetimi';
+    $('profil').hidden = gorunum !== 'profil';
+    $('am-site').classList.toggle('on', dugme === 'am-site');
+    $('am-profil').classList.toggle('on', dugme === 'am-profil');
+  };
+}
 $('cikisBtn1').onclick = $('cikisBtn2').onclick = () => signOut(auth);
 
 async function listeyiYukle() {

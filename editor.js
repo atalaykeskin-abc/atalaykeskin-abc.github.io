@@ -185,7 +185,7 @@ async function kaydet() {
 export async function editorBaslat() {
   if (aktif) return;
   aktif = true;
-  const kok = $('icerik');
+  const kok = $('site-yonetimi');
   const basliklar = [...kok.querySelectorAll(':scope>h2')];
   const paneller = basliklar.map((h, i) => {
     const d = yap('div', { hidden: true });
