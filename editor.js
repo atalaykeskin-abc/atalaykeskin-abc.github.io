@@ -1,5 +1,6 @@
 import { dbAl } from '/yetki.js';
-import { bilgiAl } from '/yayin.js';
+import { bilgiAl } from '/yayin.js?v=panel2';
+import { medyaSec,medyaURL } from '/medya.js?v=panel2';
 import { doc, runTransaction } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 
 const BOLUM = { top: 'Ana bölüm', hakkimda: 'Hakkımda', uzmanlik: 'Uzmanlık', projeler: 'Projeler', yolculuk: 'Kariyer', iletisim: 'İletişim', footer: 'Alt bilgi' };
@@ -41,13 +42,13 @@ const alan = (ad, deger, degis, tip = 'text') => {
 const dugme = (ad, is, cls = 'btn-secondary') => yap('button', { type: 'button', className: 'btn ' + cls, textContent: ad, onclick: is });
 
 function resimYukle(img, ciz) {
-  return yap('input', { type: 'file', accept: 'image/*', onchange: async e => {
-    const b = await createImageBitmap(e.target.files[0]);
-    const o = Math.min(1, 800 / Math.max(b.width, b.height));
-    const c = yap('canvas', { width: b.width * o, height: b.height * o });
-    c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
-    img.setAttribute('src', c.toDataURL('image/jpeg', 0.82)); ciz();
-  } });
+  const sec=yap('input',{type:'file',accept:'image/png,image/jpeg,image/webp',onchange:async e=>{
+    const file=e.target.files[0];if(!file)return;
+    try{if(file.size>10*1024*1024)throw new Error('Resim en fazla 10 MB olabilir.');
+      const b=await createImageBitmap(file);try{if(b.width*b.height>40000000)throw new Error('Görsel çok büyük.');const o=Math.min(1,800/Math.max(b.width,b.height)),c=yap('canvas',{width:Math.max(1,Math.round(b.width*o)),height:Math.max(1,Math.round(b.height*o))});c.getContext('2d').drawImage(b,0,0,c.width,c.height);img.src=c.toDataURL('image/webp',.86);delete img.dataset.medya;}finally{b.close();}ciz();}
+    catch(x){alert(x.message||'Resim okunamadı.');}
+  }});
+  return yap('div',{className:'image-controls'},sec,dugme('Kütüphaneden seç',async()=>{const x=await medyaSec();if(!x)return;img.dataset.medya=x.id;img.src=BOS_RESIM;img.alt=x.alt||x.ad;ciz();}));
 }
 
 function gez(el, hedef, ciz) {
@@ -62,13 +63,15 @@ function gez(el, hedef, ciz) {
   if (el.dataset.category !== undefined) hedef.append(alan('Kategori (ai / ndt / automation)', el.dataset.category, x => el.dataset.category = x));
   if (el.tagName === 'A') hedef.append(alan('Bağlantı adresi', el.getAttribute('href') || '', x => el.setAttribute('href', x)));
   if (el.tagName === 'IMG') {
-    const s = el.getAttribute('src');
-    if (!s.startsWith('data:')) hedef.append(alan('Resim adresi', s, x => el.setAttribute('src', x)));
-    hedef.append(yap('label', {}, 'Yeni resim yükle', resimYukle(el, ciz)), alan('Resim açıklaması', el.alt, x => el.alt = x));
+    const s=el.getAttribute('src')||'',thumb=yap('img',{className:'editor-thumb',alt:el.alt||'Görsel önizlemesi',src:s});
+    if(el.dataset.medya)medyaURL(el.dataset.medya).then(url=>thumb.src=url).catch(()=>{});
+    hedef.append(thumb);
+    hedef.append(alan('Resim adresi (URL ile değiştirmek için)',s.startsWith('data:')?'':s,x=>{el.setAttribute('src',x);delete el.dataset.medya;}));
+    hedef.append(yap('label',{},'Yeni resim yükle',resimYukle(el,ciz)),alan('Resim açıklaması',el.alt,x=>el.alt=x));
   }
   for (const n of [...el.childNodes]) {
     if (n.nodeType === 1) gez(n, hedef, ciz);
-    else if (n.nodeType === 3 && n.nodeValue.trim()) hedef.append(alan('Metin', n.nodeValue, x => n.nodeValue = x));
+    else if (n.nodeType === 3 && n.nodeValue.trim()) { const ad=el.closest('h1,h2,h3')?'Başlık metni':el.tagName==='A'?'Bağlantı metni':el.closest('p')?'Paragraf metni':el.classList.contains('eyebrow')?'Üst etiket':'Metin';hedef.append(alan(ad,n.nodeValue,x=>n.nodeValue=x)); }
   }
 }
 
@@ -80,7 +83,9 @@ function bolumCiz(id) {
   if (!asil) { p.textContent = 'Bu bölüm sayfada bulunamadı.'; return; }
   const kopya = asil.cloneNode(false);
   kopya.innerHTML = veri.html[id] ?? asil.innerHTML;
+  let ilk=true;
   const ciz = () => {
+    if(!ilk)kirli();ilk=false;
     veri.html[id] = kopya.innerHTML;
     const f = yap('div');
     for (const c of kopya.children) gez(c, f, ciz);
@@ -89,10 +94,10 @@ function bolumCiz(id) {
       ...Object.keys(YENI).map(t => dugme('+ ' + t, () => { ekleOge(kopya, t); ciz(); f.lastElementChild?.scrollIntoView({ block: 'nearest' }); })));
     const menuSil = veri.ek.some(e => e.id === id) ? [dugme('Bu menüyü ve içeriğini sil', () => {
       if (!confirm('Menü ve içeriği silinsin mi?')) return;
-      veri.ek = veri.ek.filter(e => e.id !== id); delete veri.html[id]; sekmeSil(id);
+      veri.ek = veri.ek.filter(e => e.id !== id); delete veri.html[id];kirli();sekmeSil(id);
     }, 'btn-danger')] : [];
     p.replaceChildren(ekler, f, yap('div', { className: 'form-row' }, ...menuSil, ...(menuSil.length ? [] : [dugme('Bu bölümü varsayılana döndür', () => {
-      if (confirm('Bölüm ilk haline dönsün mü?')) { delete veri.html[id]; bolumCiz(id); }
+      if (confirm('Bölüm ilk haline dönsün mü?')) { delete veri.html[id];kirli();bolumCiz(id); }
     }, 'btn-danger')])));
   };
   const onceki = veri.html[id];
@@ -104,18 +109,18 @@ function bolumCiz(id) {
 // Amblem ayarı: yükle, gizle veya varsayılana dön
 function amblemAlani(ad, anahtar, varsayilan, boyut) {
   const a = veri.ayar, on = yap('img', { alt: ad, style: 'max-width:240px;max-height:120px;align-self:start' });
-  const goster = () => { on.src = a[anahtar] || varsayilan; on.hidden = a[anahtar] === ''; };
+  const goster = () => { on.src = a[anahtar] || varsayilan; on.hidden = a[anahtar] === '';if(a[anahtar+'Medya'])medyaURL(a[anahtar+'Medya']).then(url=>on.src=url).catch(()=>{}); };
   goster();
-  const sec = yap('input', { type: 'file', accept: 'image/*', onchange: async e => {
-    const b = await createImageBitmap(e.target.files[0]);
-    const o = Math.min(1, boyut / Math.max(b.width, b.height));
-    const c = yap('canvas', { width: b.width * o, height: b.height * o });
-    c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
-    a[anahtar] = c.toDataURL('image/webp', 0.88); goster();
+  const sec = yap('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', onchange: async e => {
+    const f=e.target.files[0];if(!f)return;
+    try{if(f.size>10*1024*1024)throw new Error('Görsel en fazla 10 MB olabilir.');const b=await createImageBitmap(f);
+      try{if(b.width*b.height>40000000)throw new Error('Görsel çok büyük.');const o=Math.min(1,boyut/Math.max(b.width,b.height)),c=yap('canvas',{width:Math.max(1,Math.round(b.width*o)),height:Math.max(1,Math.round(b.height*o))});c.getContext('2d').drawImage(b,0,0,c.width,c.height);a[anahtar]=c.toDataURL('image/webp',.88);delete a[anahtar+'Medya'];goster();kirli();}finally{b.close();}
+    }catch(x){alert(x.message||'Görsel okunamadı.');}
   } });
   return yap('fieldset', {}, yap('label', {}, ad, sec), on, yap('div', { className: 'form-row' },
-    dugme('Gizle', () => { a[anahtar] = ''; goster(); }),
-    dugme('Varsayılan', () => { delete a[anahtar]; goster(); })));
+    dugme('Kütüphaneden seç',async()=>{const x=await medyaSec();if(!x)return;a[anahtar+'Medya']=x.id;a[anahtar]=varsayilan;goster();kirli();}),
+    dugme('Gizle', () => { a[anahtar] = '';delete a[anahtar+'Medya'];goster();kirli(); }),
+    dugme('Varsayılan', () => { delete a[anahtar];delete a[anahtar+'Medya'];goster();kirli(); })));
 }
 
 function ayarCiz() {
@@ -173,7 +178,7 @@ function yeniMenuCiz() {
       if (!ad) return alert('Menü adını yazın.');
       const e = { id: 'ek-' + Date.now(), ad };
       if (adres) e.href = adres;
-      veri.ek.push(e);
+      veri.ek.push(e);kirli();
       if (!e.href) bolumOlustur(e);
       sekmeEkle(e).click();
     }, 'btn-primary'));
@@ -183,11 +188,32 @@ function baglantiCiz(e) {
   $('p-icerik').replaceChildren(
     alan('Menü adı', e.ad, x => e.ad = x),
     alan('Bağlantı adresi', e.href, x => e.href = x),
-    dugme('Bu menüyü sil', () => { veri.ek = veri.ek.filter(x => x !== e); sekmeSil(e.id); }, 'btn-danger'));
+    dugme('Bu menüyü sil', () => { veri.ek = veri.ek.filter(x => x !== e);kirli();sekmeSil(e.id); }, 'btn-danger'));
 }
 
+let degisiklik=false;
+function kirli(){degisiklik=true;const e=$('editor-durum');if(e)e.textContent='Yayınlanmamış değişiklikler var';const m=$('m-site');if(m&&!$('p-kaydet')?.disabled)m.textContent='';}
+addEventListener('beforeunload',e=>{if(degisiklik){e.preventDefault();e.returnValue='';}});
+function yedekIndir(){const u=URL.createObjectURL(new Blob([JSON.stringify(tumVeri,null,2)],{type:'application/json'}));yap('a',{href:u,download:'site-icerik-yedegi-'+new Date().toISOString().slice(0,10)+'.json'}).click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
+async function onizle(){
+  const d=kaynak.cloneNode(true);d.head.prepend(yap('base',{href:location.origin+'/'}));
+  for(const e of veri.ek){if(e.href)continue;const s=d.createElement('section');s.id=e.id;s.innerHTML='<div class="wrap"></div>';d.querySelector('main').append(s);}
+  for(const [id,html] of Object.entries(veri.html)){const n=d.getElementById(id);if(n)n.innerHTML=html;}
+  d.querySelectorAll('script,iframe,object,embed').forEach(n=>n.remove());
+  d.querySelectorAll('*').forEach(n=>[...n.attributes].forEach(a=>{if(/^on/i.test(a.name)||/^\s*javascript:/i.test(a.value))n.removeAttribute(a.name);}));
+  const a=tumVeri.ayar||{},h=new Date().getHours();d.documentElement.dataset.theme=a.mod==='dark'||(a.mod!=='light'&&(h<(a.bas??8)||h>=(a.son??18)))?'dark':'light';
+  for(const id of a.gizli||[])d.getElementById(id)?.setAttribute('hidden','');
+  for(const [href,text]of Object.entries({...a.menu,...veri.ayar.menu}))d.querySelectorAll('#nav a').forEach(n=>{if(n.getAttribute('href')===href)n.textContent=text;});
+  for(const [key,cap,cls,src]of [['amblem','.brand','amblem','/amblem.png'],['gorsel','#iletisim','amblem-buyuk','/amblem-buyuk.webp']]){
+    if(a[key]==='')continue;const img=yap('img',{src:a[key]||src,className:cls,alt:''});if(a[key+'Medya'])img.dataset.medya=a[key+'Medya'];const n=d.querySelector(cap);if(key==='amblem')n?.prepend(img);else n?.append(img);
+  }
+  for(const img of d.querySelectorAll('img[data-medya]'))try{img.src=await medyaURL(img.dataset.medya);}catch{}
+  d.head.append(yap('style',{textContent:'.reveal{opacity:1!important;transform:none!important}body{overflow-x:hidden}'}));
+  const dialog=yap('dialog',{className:'editor-preview'}),frame=yap('iframe',{title:(dil==='en'?'English':'Türkçe')+' taslak önizlemesi'});frame.setAttribute('sandbox','');frame.srcdoc='<!doctype html>'+d.documentElement.outerHTML;
+  dialog.append(yap('div',{className:'dialog-head'},yap('strong',{textContent:'Yayınlanmamış '+(dil==='en'?'English':'Türkçe')+' taslak'}),dugme('Kapat',()=>dialog.close())),yap('p',{className:'muted',textContent:'Görsel önizleme; giriş ve dinamik araçlar çalıştırılmaz.'}),frame);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();dialog.close();}});dialog.showModal();
+}
 async function kaydet() {
-  const m = $('m-site');
+  const m = $('m-site'),b=$('p-kaydet');if(b.disabled)return;b.disabled=true;
   try {
     const json = JSON.stringify(tumVeri);
     if (new Blob([json]).size > 900000) throw new Error('İçerik çok büyük; yüklenen resimleri azaltın.');
@@ -200,37 +226,34 @@ async function kaydet() {
       current.exists() ? tx.update(ref, { json }) : tx.set(ref, { json });
     });
     kayitHam = json;
-    m.textContent = 'Türkçe ve İngilizce içerikler birlikte yayınlandı.';
-  } catch (e) { m.className = 'msg err'; m.textContent = e.code || e.message; }
+    const ayni=JSON.stringify(tumVeri)===json;degisiklik=!ayni;m.textContent=ayni?'Türkçe ve İngilizce içerikler birlikte yayınlandı.':'Tıklama anındaki taslak yayınlandı. Bu sırada yaptığınız yeni değişiklikler henüz yayınlanmadı.';$('editor-durum').textContent=ayni?'Son değişiklikler yayında':'Yayınlanmamış yeni değişiklikler var';
+  } catch (e) { m.className = 'msg err'; m.textContent = e.message || e.code; }
+  finally{b.disabled=false;}
 }
 
 export async function editorBaslat() {
   if (aktif) return;
   aktif = true;
   const kok = $('site-yonetimi');
-  const basliklar = [...kok.querySelectorAll(':scope>h2')];
-  const paneller = basliklar.map((h, i) => {
-    const d = yap('div', { hidden: true });
-    let n = h.nextElementSibling;
-    h.before(d); d.append(h);
-    while (n && n !== basliklar[i + 1] && n.id !== 'cikisBtn2' && n.tagName !== 'BR') { const s = n.nextElementSibling; d.append(n); n = s; }
-    return d;
-  });
+  kok.addEventListener('input',e=>{if(e.target.id!=='editor-language')kirli();});
+  kok.addEventListener('change',e=>{if(e.target.id!=='editor-language')kirli();});
   const icerik = yap('div', { id: 'p-icerik' });
-  const alt = yap('div', {},
-    yap('div', { className: 'form-row' }, dugme('Her iki dili kaydet ve yayınla', kaydet, 'btn-primary'), yap('a', { className: 'btn btn-secondary', href: '/', target: '_blank', textContent: 'Siteyi aç ↗' })),
-    yap('div', { id: 'm-site', className: 'msg' }));
+  const yayinDugmesi=Object.assign(dugme('Her iki dili yayınla',kaydet,'btn-primary'),{id:'p-kaydet'});
+  const yedek=yap('input',{type:'file',accept:'application/json,.json',hidden:true,id:'editor-yedek'});
+  yedek.onchange=async()=>{try{const f=yedek.files[0];if(!f)return;if(f.size>900000)throw new Error('Yedek en fazla 900 KB olabilir.');const v=JSON.parse(await f.text());if(!v.html||!v.ayar||!Array.isArray(v.ek)||Array.isArray(v.html)||typeof v.html!=='object'||typeof v.ayar!=='object')throw new Error('Geçerli bir site içerik yedeği değil.');if(!confirm('Türkçe ve İngilizce taslaklar bu yedekle değişsin mi? Yayınlamak için ayrıca yayınla düğmesine basmanız gerekir.'))return;tumVeri=v;$('editor-language').onchange();kirli();}catch(e){alert(e.message);}finally{yedek.value='';}};
+  const alt = yap('div', {className:'editor-save'},
+    yap('div', { className: 'form-row' },yayinDugmesi,dugme('Taslağı önizle',onizle),dugme('İçerik yedeğini indir',yedekIndir),dugme('Yedeği içe aktar',()=>yedek.click()),yedek),
+    yap('p',{id:'editor-durum',className:'muted',textContent:'Değişiklikler yayınla düğmesine basılana kadar taslaktır.'}),yap('div', { id: 'm-site', className: 'msg',role:'status' }));
   const tabs = yap('nav', { className: 'tabs' });
   const sec = (b, is, site) => {
     [...tabs.children].forEach(x => x.classList.toggle('on', x === b));
-    paneller.forEach(p => p.hidden = true);
     icerik.hidden = alt.hidden = !site;
     is();
   };
   const ekle = (ad, is, site) => { const b = yap('button', { type: 'button', className: 'tab', textContent: ad, onclick: () => sec(b, is, site) }); tabs.append(b); return b; };
-  const kutu = yap('div', { className: 'kutu' }, icerik, alt);
-  paneller[0].before(tabs, kutu);
-  kutu.append(...paneller);
+  const kutu = yap('div', { className: 'kutu' }, alt, icerik);
+  kok.replaceChildren(tabs,kutu);
+  alt.querySelectorAll('button').forEach(b=>b.disabled=true);
   try {
     const [html, english, kayit] = await Promise.all([
       fetch('/index.html', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('Türkçe kaynak okunamadı.'); return r.text(); }),
@@ -244,8 +267,8 @@ export async function editorBaslat() {
     const dilSec = yap('select', { id: 'editor-language' },
       yap('option', { value: 'tr', textContent: 'Türkçe — TR' }),
       yap('option', { value: 'en', textContent: english ? 'English — EN' : 'English — önce /en/ dosyasını yükleyin', disabled: !english }));
-    const languageBar = yap('div', { className: 'form-row' }, yap('label', {}, 'Düzenleme dili', dilSec),
-      yap('span', { textContent: 'Diller arası geçiş taslakları korur. CV/katalog dosyaları ortaktır.', style: 'font-size:12px' }));
+    const languageBar = yap('div', { className: 'editor-language-bar' }, yap('label', {}, 'Düzenleme dili', dilSec),
+      yap('span', { textContent: 'TR / EN taslakları ayrı tutulur. PDF dosyaları Belge merkezi, resimler Görsel kitaplığı ekranından yönetilir.', style: 'font-size:12px' }));
     dilSec.setAttribute('aria-label', 'Düzenleme dili');
     tabs.before(languageBar);
     const renderLanguage = () => {
@@ -269,10 +292,12 @@ export async function editorBaslat() {
       veri.ek.forEach(e => { if (!e.href) bolumOlustur(e); sekmeEkle(e); });
       arti = ekle('+ Yeni menü', yeniMenuCiz, true);
       ekle('Genel ayarlar', ayarCiz, true);
-      basliklar.forEach((h, i) => ekle(h.textContent, () => paneller[i].hidden = false, false));
       tabs.firstElementChild.click();
     };
     dilSec.onchange = renderLanguage;
-    renderLanguage();
+    renderLanguage();alt.querySelectorAll('button').forEach(b=>b.disabled=false);
   } catch (e) { icerik.textContent = 'İçerik okunamadı: ' + (e.code || e.message); }
 }
+export function editorDiliSec(value){const s=$('editor-language');if(s&&[...s.options].some(o=>o.value===value&&!o.disabled)){s.value=value;s.onchange();}}
+export const editorKirliMi=()=>degisiklik;
+export const editorKirliTemizle=()=>{degisiklik=false;};

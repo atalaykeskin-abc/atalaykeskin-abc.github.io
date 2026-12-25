@@ -1,0 +1,11 @@
+import { bilgiAl } from '/yayin.js?v=panel2';
+import { BELGELER } from '/belge-tanimlari.js?v=panel2';
+// Sadece bilinen varsayılan PDF bağlantılarını değiştirir. Özel URL'ler korunur.
+export async function belgeBaglantilariniKur(){
+  const adaylar=BELGELER.filter(x=>!x.gorunum);
+  await Promise.allSettled(adaylar.map(async b=>{
+    const links=[...document.querySelectorAll('#top a[href],#hakkimda a[href]')].filter(a=>{try{const u=new URL(a.getAttribute('href'),location.href);return u.origin===location.origin&&u.pathname===b.varsayilan;}catch{return false;}});
+    if(!links.length||!await bilgiAl(b.id))return;
+    for(const a of links){a.href='/belge.html?tur='+encodeURIComponent(b.id);a.type='text/html';a.target='_blank';a.rel='noopener noreferrer';a.removeAttribute('download');}
+  }));
+}

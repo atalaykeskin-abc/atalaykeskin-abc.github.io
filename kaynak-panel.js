@@ -1,25 +1,10 @@
-// Yönetim paneli: üye kaynağı yükleme ve silme
-import { ciz, yukle } from '/kaynak.js';
-
-const $ = id => document.getElementById(id);
-const msg = $('kp-msg');
-const hata = e => { msg.className = 'msg err'; msg.textContent = e.code || e.message; };
-const yenile = () => ciz($('kp-liste'), { silVar: true, hata }).catch(hata);
-
-$('kp-yukle').onclick = async () => {
-  const dosya = $('kp-dosya').files[0];
-  if (!dosya) return hata(new Error('Önce bir PDF seçin.'));
-  $('kp-yukle').disabled = true;
-  msg.className = 'msg';
-  try {
-    await yukle(dosya, $('kp-ad').value.trim(), $('kp-aciklama').value.trim(), t => { msg.textContent = t; });
-    $('kp-ad').value = $('kp-aciklama').value = $('kp-dosya').value = '';
-    msg.textContent = 'Kaynak yüklendi.';
-    await yenile();
-  } catch (e) { hata(e); }
-  $('kp-yukle').disabled = false;
-};
-
-const icerik = $('icerik');
-new MutationObserver(() => { if (!icerik.hidden) yenile(); }).observe(icerik, { attributes: true, attributeFilter: ['hidden'] });
-if (!icerik.hidden) yenile();
+import {ciz,yukle} from '/kaynak.js?v=panel2';
+const $=id=>document.getElementById(id);let basladi=false,sira=0,bekle;
+export async function kaynakPanelBaslat(){
+  if(basladi)return;basladi=true;const m=$('kp-msg');
+  const hata=e=>{m.className='msg err';m.textContent=e.message||e.code;};
+  const yenile=async(zorla=false)=>{const no=++sira;try{await ciz($('kp-liste'),{ara:$('kp-ara').value,silVar:true,duzenleVar:true,hata,yenile:zorla,gecerli:()=>no===sira});}catch(e){if(no===sira)hata(e);}};
+  $('kp-ara').oninput=()=>{clearTimeout(bekle);bekle=setTimeout(()=>yenile(),180);};$('kp-yenile').onclick=()=>yenile(true);
+  $('kaynak-form').onsubmit=async e=>{e.preventDefault();const f=$('kp-dosya').files[0];if(!f)return hata(new Error('Önce PDF veya resim seçin.'));$('kp-yukle').disabled=true;m.className='msg';try{await yukle(f,$('kp-ad').value.trim(),$('kp-aciklama').value.trim(),t=>m.textContent=t,$('kp-dil').value);$('kaynak-form').reset();m.textContent='Özel kaynak yüklendi. Yalnız üye ve yöneticiler erişebilir.';await yenile(true);}catch(e){hata(e);}finally{$('kp-yukle').disabled=false;}};
+  await yenile(true);
+}

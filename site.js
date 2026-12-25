@@ -114,6 +114,7 @@
     const resim = (kap, src, sinif, onde) => {
       if (!kap || src === '') return;
       const i = Object.assign(document.createElement('img'), { src, className: sinif, alt: sinif === 'amblem' ? '' : (en ? 'Keskin Tekno — Mechanical Engineer emblem' : 'Keskin Tekno amblemi') });
+      const key=sinif==='amblem'?'amblemMedya':'gorselMedya';if(a[key])i.dataset.medya=a[key];
       onde ? kap.prepend(i) : kap.append(i);
     };
     resim(marka, a.amblem ?? '/amblem.png', 'amblem', true);
@@ -147,6 +148,8 @@
       if (en && ['Detailed CV (Turkish)', 'Detailed CV', 'Ayrıntılı Özgeçmiş'].includes(eski)) link.textContent = 'Detailed résumé (PDF)';
       if (en && ['Catalogue (Turkish) ↗', 'Catalogue (PDF) ↗', 'Kataloğu inceleyin ↗'].includes(eski)) link.textContent = 'Catalogue ↗';
     });
+    if(document.querySelector('img[data-medya]'))import('/medya.js?v=panel2').then(m=>m.resimleriUygula()).catch(()=>{});
+    import('/belge-yayin.js?v=panel2').then(m=>m.belgeBaglantilariniKur()).catch(()=>{});
     if (a.baslik) document.title = a.baslik;
     if (a.aciklama) document.querySelector('meta[name=description]')?.setAttribute('content', a.aciklama);
     if (a.renk1) document.documentElement.style.setProperty('--pink', a.renk1);
