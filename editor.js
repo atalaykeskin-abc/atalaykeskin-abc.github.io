@@ -1,12 +1,13 @@
 import { dbAl } from '/yetki.js';
 import { bilgiAl } from '/yayin.js';
-import { doc, setDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+import { doc, runTransaction } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 
 const BOLUM = { top: 'Ana bölüm', hakkimda: 'Hakkımda', uzmanlik: 'Uzmanlık', projeler: 'Projeler', yolculuk: 'Kariyer', iletisim: 'İletişim', footer: 'Alt bilgi' };
 const OGE = '.ek,.grid>article,.tile,.project,.step,.badge,.about-copy>p,.actions>a,#iletisim a.btn';
 const $ = id => document.getElementById(id);
 const yap = (tag, props = {}, ...alt) => { const e = Object.assign(document.createElement(tag), props); e.append(...alt); return e; };
-let veri, kaynak, aktif;
+let veri, kaynak, aktif, tumVeri, kayitHam = null, dil = 'tr';
+const kaynaklar = {};
 const BOS_RESIM = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22200%22%3E%3Crect width=%22100%25%22 height=%22100%25%22 fill=%22%23999%22/%3E%3C/svg%3E';
 // [hedef kap, kap yoksa oluşturulacak sınıf, HTML]
 const YENI = {
@@ -21,7 +22,9 @@ const YENI = {
 };
 
 function ekleOge(kok, tur) {
-  const [secici, sinif, html] = YENI[tur];
+  const [secici, sinif, sablon] = YENI[tur];
+  const ceviri = { 'Yeni başlık': 'New heading', 'Yeni paragraf': 'New paragraph', 'Yeni kart': 'New card', 'Açıklama': 'Description', 'Yeni proje': 'New project', 'Alan': 'Field', 'Firma · Şehir': 'Company · City', 'Yeni görev': 'New role', 'Görev': 'Role', 'Yıl': 'Year', 'Yeni rozet': 'New badge', 'Yeni buton': 'New button', 'Resim': 'Image' };
+  const html = dil === 'en' ? sablon.replace(new RegExp(Object.keys(ceviri).join('|'), 'g'), x => ceviri[x]) : sablon;
   const govdesi = kok.querySelector('.about-copy')?.parentElement || kok.querySelector('.wrap') || kok;
   let kap = secici && kok.querySelector(secici);
   if (!kap && sinif) kap = govdesi.appendChild(yap('div', { className: sinif }));
@@ -94,7 +97,8 @@ function bolumCiz(id) {
   };
   const onceki = veri.html[id];
   ciz();
-  if (onceki === undefined) delete veri.html[id]; // dokunulmadıysa kaydetme
+  if (onceki === undefined) delete veri.html[id];
+  else veri.html[id] = onceki; // yalnız görüntüleme / dil değiştirme metni yeniden yazmaz
 }
 
 // Amblem ayarı: yükle, gizle veya varsayılana dön
@@ -116,6 +120,16 @@ function amblemAlani(ad, anahtar, varsayilan, boyut) {
 
 function ayarCiz() {
   const a = veri.ayar;
+  if (dil === 'en') {
+    const menu = ['#hakkimda', '#uzmanlik', '#projeler', '#yolculuk', '#iletisim'].map(h =>
+      alan('İngilizce menü: ' + BOLUM[h.slice(1)], a.menu?.[h] || kaynak.querySelector(`#nav a[href="${h}"]`)?.textContent || '', x => (a.menu ||= {})[h] = x));
+    $('p-icerik').replaceChildren(
+      yap('p', { textContent: 'İngilizce başlık, açıklama ve menü metinleri. Tema, logo ve görünürlük iki dil için ortaktır; bunları Türkçe sekmesindeki Genel ayarlar bölümünden düzenleyin.' }),
+      alan('İngilizce site başlığı', a.baslik || kaynak.title, x => a.baslik = x),
+      alan('İngilizce arama motoru açıklaması', a.aciklama || kaynak.querySelector('meta[name=description]').content, x => a.aciklama = x),
+      ...menu);
+    return;
+  }
   const sec = yap('select', { onchange: e => a.mod = e.target.value },
     ...[['auto', 'Otomatik (saate göre)'], ['light', 'Her zaman açık'], ['dark', 'Her zaman koyu']].map(([value, t]) => yap('option', { value, textContent: t })));
   sec.value = a.mod || 'auto';
@@ -142,6 +156,7 @@ let sekmeSil, sekmeEkle;
 
 // Yeni menünün bölümü (site.js aynı kimlikle oluşturur)
 function bolumOlustur(e) {
+  if (kaynak.getElementById(e.id)) return;
   const s = kaynak.createElement('section');
   s.id = e.id; s.className = 'skills section';
   s.innerHTML = '<div class="wrap"><div class="section-head"><div class="eyebrow"></div><h2 class="display"></h2></div></div>';
@@ -174,11 +189,18 @@ function baglantiCiz(e) {
 async function kaydet() {
   const m = $('m-site');
   try {
-    const json = JSON.stringify(veri);
+    const json = JSON.stringify(tumVeri);
     if (new Blob([json]).size > 900000) throw new Error('İçerik çok büyük; yüklenen resimleri azaltın.');
     m.className = 'msg'; m.textContent = 'Kaydediliyor…';
-    await setDoc(doc(dbAl(), 'yayin', 'site'), { json });
-    m.textContent = 'Yayınlandı.';
+    const ref = doc(dbAl(), 'yayin', 'site');
+    await runTransaction(dbAl(), async tx => {
+      const current = await tx.get(ref);
+      const actual = current.exists() ? (current.data().json ?? null) : null;
+      if (actual !== kayitHam) throw new Error('Panel kaydı başka bir sekmede değişmiş. Yeni değişikliklerin üzerine yazılmadı; metninizi kopyalayıp sayfayı yenileyin.');
+      current.exists() ? tx.update(ref, { json }) : tx.set(ref, { json });
+    });
+    kayitHam = json;
+    m.textContent = 'Türkçe ve İngilizce içerikler birlikte yayınlandı.';
   } catch (e) { m.className = 'msg err'; m.textContent = e.code || e.message; }
 }
 
@@ -196,7 +218,7 @@ export async function editorBaslat() {
   });
   const icerik = yap('div', { id: 'p-icerik' });
   const alt = yap('div', {},
-    yap('div', { className: 'form-row' }, dugme('Kaydet ve yayınla', kaydet, 'btn-primary'), yap('a', { className: 'btn btn-secondary', href: '/', target: '_blank', textContent: 'Siteyi aç ↗' })),
+    yap('div', { className: 'form-row' }, dugme('Her iki dili kaydet ve yayınla', kaydet, 'btn-primary'), yap('a', { className: 'btn btn-secondary', href: '/', target: '_blank', textContent: 'Siteyi aç ↗' })),
     yap('div', { id: 'm-site', className: 'msg' }));
   const tabs = yap('nav', { className: 'tabs' });
   const sec = (b, is, site) => {
@@ -210,21 +232,47 @@ export async function editorBaslat() {
   paneller[0].before(tabs, kutu);
   kutu.append(...paneller);
   try {
-    const [html, kayit] = await Promise.all([fetch('/index.html', { cache: 'no-store' }).then(r => r.text()), bilgiAl('site')]);
-    kaynak = new DOMParser().parseFromString(html, 'text/html');
-    veri = { html: {}, ayar: {}, ek: [], ...JSON.parse(kayit?.json || '{}') };
-    let arti;
-    sekmeEkle = e => {
-      const b = ekle(e.ad, () => e.href ? baglantiCiz(e) : bolumCiz(e.id), true);
-      b.dataset.id = e.id; if (arti) arti.before(b);
-      return b;
+    const [html, english, kayit] = await Promise.all([
+      fetch('/index.html', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('Türkçe kaynak okunamadı.'); return r.text(); }),
+      fetch('/en/index.html', { cache: 'no-store' }).then(r => r.ok ? r.text() : null).catch(() => null),
+      bilgiAl('site')
+    ]);
+    kaynaklar.tr = new DOMParser().parseFromString(html, 'text/html');
+    if (english) kaynaklar.en = new DOMParser().parseFromString(english, 'text/html');
+    kayitHam = kayit?.json ?? null;
+    tumVeri = { html: {}, ayar: {}, ek: [], ...JSON.parse(kayitHam || '{}') };
+    const dilSec = yap('select', { id: 'editor-language' },
+      yap('option', { value: 'tr', textContent: 'Türkçe — TR' }),
+      yap('option', { value: 'en', textContent: english ? 'English — EN' : 'English — önce /en/ dosyasını yükleyin', disabled: !english }));
+    const languageBar = yap('div', { className: 'form-row' }, yap('label', {}, 'Düzenleme dili', dilSec),
+      yap('span', { textContent: 'Diller arası geçiş taslakları korur. CV/katalog dosyaları ortaktır.', style: 'font-size:12px' }));
+    dilSec.setAttribute('aria-label', 'Düzenleme dili');
+    tabs.before(languageBar);
+    const renderLanguage = () => {
+      dil = dilSec.value;
+      if (dil === 'en') {
+        tumVeri.diller ||= {};
+        tumVeri.diller.en ||= { html: {}, ayar: {}, ek: [] };
+        veri = tumVeri.diller.en;
+      } else veri = tumVeri;
+      veri.html ||= {}; veri.ayar ||= {}; veri.ek ||= [];
+      kaynak = kaynaklar[dil];
+      tabs.replaceChildren();
+      let arti;
+      sekmeEkle = e => {
+        const b = ekle(e.ad, () => e.href ? baglantiCiz(e) : bolumCiz(e.id), true);
+        b.dataset.id = e.id; if (arti) arti.before(b);
+        return b;
+      };
+      sekmeSil = id => { tabs.querySelector(`[data-id="${id}"]`)?.remove(); tabs.firstElementChild.click(); };
+      for (const [id, ad] of Object.entries(BOLUM)) ekle(ad, () => bolumCiz(id), true);
+      veri.ek.forEach(e => { if (!e.href) bolumOlustur(e); sekmeEkle(e); });
+      arti = ekle('+ Yeni menü', yeniMenuCiz, true);
+      ekle('Genel ayarlar', ayarCiz, true);
+      basliklar.forEach((h, i) => ekle(h.textContent, () => paneller[i].hidden = false, false));
+      tabs.firstElementChild.click();
     };
-    sekmeSil = id => { tabs.querySelector(`[data-id="${id}"]`).remove(); tabs.firstElementChild.click(); };
-    for (const [id, ad] of Object.entries(BOLUM)) ekle(ad, () => bolumCiz(id), true);
-    veri.ek.forEach(e => { if (!e.href) bolumOlustur(e); sekmeEkle(e); });
-    arti = ekle('+ Yeni menü', yeniMenuCiz, true);
-    ekle('Genel ayarlar', ayarCiz, true);
+    dilSec.onchange = renderLanguage;
+    renderLanguage();
   } catch (e) { icerik.textContent = 'İçerik okunamadı: ' + (e.code || e.message); }
-  basliklar.forEach((h, i) => ekle(h.textContent, () => paneller[i].hidden = false, false));
-  tabs.firstElementChild.click();
 }

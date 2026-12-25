@@ -4,7 +4,14 @@
   try { ham = localStorage.getItem('site') || '{}'; } catch {}
   let v = {};
   try { v = JSON.parse(ham); } catch {}
-  const a = v.ayar || {};
+  const en = document.documentElement.lang === 'en';
+  const icerik = en ? (v.diller?.en || {}) : v;
+  const a = { ...(v.ayar || {}) };
+  // Tema/logo ortak; metin, menü etiketleri ve SEO her dilde ayrıdır.
+  if (en) for (const k of ['baslik', 'aciklama', 'menu']) {
+    delete a[k];
+    if (icerik.ayar?.[k] !== undefined) a[k] = icerik.ayar[k];
+  }
   let secim = null;
   try { secim = JSON.parse(localStorage.getItem('tema')); } catch {}
   const tema = () => {
@@ -31,7 +38,8 @@
     if (!yer) return;
     const b = Object.assign(document.createElement('button'), { id: 'tema-btn', type: 'button' });
     b.setAttribute('role', 'switch');
-    b.setAttribute('aria-label', 'Koyu tema');
+    b.setAttribute('aria-label', en ? 'Dark theme' : 'Koyu tema');
+    b.title = en ? 'Switch light / dark theme' : 'Açık / koyu tema değiştir';
     b.innerHTML = '<svg class="gunes" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1.5v3M12 19.500v3M1.5 12h3M19.500 12h3M4.6 4.6l2.100 2.100M17.300 17.300l2.100 2.100M4.6 19.400l2.100-2.100M17.300 6.700l2.100-2.100"/></svg>' +
       '<svg class="ay" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3a9.500 9.500 0 1 0 10 12.500A8 8 0 0 1 11 3z"/><path d="m18 3 1.200 2.600 2.800.4-2 2 .5 2.800L18 9.500l-2.500 1.300.5-2.800-2-2 2.800-.4z"/></svg><span></span>';
     b.onclick = () => {
@@ -70,7 +78,7 @@
 
   window.siteUygula = () => {
     temaDugmesi();
-    for (const e of v.ek || []) {
+    for (const e of icerik.ek || []) {
       const href = e.href || '#' + e.id;
       if (/^\s*javascript:/i.test(href)) continue;
       const l = Object.assign(document.createElement('a'), { href, textContent: e.ad });
@@ -81,7 +89,7 @@
       s.querySelector('.eyebrow').textContent = s.querySelector('h2').textContent = e.ad;
       document.querySelector('main')?.append(s);
     }
-    for (const [id, html] of Object.entries(v.html || {})) {
+    for (const [id, html] of Object.entries(icerik.html || {})) {
       const el = document.getElementById(id) || document.querySelector(id);
       if (!el) continue;
       const t = document.createElement('template');
@@ -105,7 +113,7 @@
     // Amblem: ayar yoksa varsayılan dosya, boş metin ise gizli
     const resim = (kap, src, sinif, onde) => {
       if (!kap || src === '') return;
-      const i = Object.assign(document.createElement('img'), { src, className: sinif, alt: sinif === 'amblem' ? '' : 'Keskin Tecno amblemi' });
+      const i = Object.assign(document.createElement('img'), { src, className: sinif, alt: sinif === 'amblem' ? '' : (en ? 'Keskin Tekno — Mechanical Engineer emblem' : 'Keskin Tekno amblemi') });
       onde ? kap.prepend(i) : kap.append(i);
     };
     resim(marka, a.amblem ?? '/amblem.png', 'amblem', true);
@@ -120,7 +128,7 @@
   import('/yayin.js').then(async y => {
     const yeni = (await y.bilgiAl('site'))?.json || '{}';
     if (yeni === ham) return;
-    localStorage.setItem('site', yeni);
-    location.reload();
+    try { localStorage.setItem('site', yeni); location.reload(); }
+    catch (e) { console.warn('Site cache unavailable:', e); }
   }).catch(e => console.warn('site:', e));
 })();

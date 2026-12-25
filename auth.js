@@ -5,7 +5,7 @@ import { appAl, rolAl, yetkiYeterli } from '/yetki.js';
 
 const app = appAl();
 const auth = getAuth(app);
-auth.languageCode = 'tr';
+auth.languageCode = document.documentElement.lang === 'en' ? 'en' : 'tr';
 const provider = new GoogleAuthProvider();
 provider.setCustomParameters({ prompt: 'select_account' });
 
@@ -14,12 +14,14 @@ const message = document.getElementById('auth-message');
 const menu = document.getElementById('menu');
 const manageLink = document.getElementById('manageLink');
 const memberLink = document.getElementById('memberLink');
+const en = document.documentElement.lang === 'en';
+const logoutLabel = en ? 'Sign out' : 'Çıkış yap';
 
 onAuthStateChanged(auth, async user => {
   const name = user?.displayName?.split(' ')[0];
-  button.textContent = name ? 'Çıkış yap · ' + name : 'Çıkış yap';
+  button.textContent = name ? logoutLabel + ' · ' + name : logoutLabel;
   button.hidden = !user;
-  if (memberLink) memberLink.textContent = user ? 'Üye Alanı' : 'Üye Girişi';
+  if (memberLink) memberLink.textContent = en ? (user ? 'Member area (TR)' : 'Sign in (TR)') : (user ? 'Üye Alanı' : 'Üye Girişi');
   message.textContent = '';
 
   if (manageLink) {
@@ -41,8 +43,8 @@ button.addEventListener('click', async () => {
   } catch (error) {
     if (error.code === 'auth/popup-closed-by-user') return;
     message.textContent = error.code === 'auth/popup-blocked'
-      ? 'Google ile giriş için açılır pencerelere izin verin.'
-      : 'Oturum işlemi tamamlanamadı. Lütfen daha sonra tekrar deneyin.';
+      ? (en ? 'Allow pop-ups to sign in with Google.' : 'Google ile giriş için açılır pencerelere izin verin.')
+      : (en ? 'The sign-in operation could not be completed. Please try again later.' : 'Oturum işlemi tamamlanamadı. Lütfen daha sonra tekrar deneyin.');
   } finally {
     button.disabled = false;
     if (menu && menu.getAttribute('aria-expanded') === 'true') menu.click();

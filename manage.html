@@ -391,7 +391,7 @@ onAuthStateChanged(auth, async user => {
   $('v-mail').textContent = user.email;
   $('v-zaman').textContent = new Date(user.metadata.lastSignInTime).toLocaleString('tr-TR');
   goster('icerik');
-  import('/editor.js').then(m => m.editorBaslat());
+  import('/editor.js?v=20261225-en1').then(m => m.editorBaslat());
   yayinDurumu('cv');
   yayinDurumu('katalog');
   await listeyiYukle();
