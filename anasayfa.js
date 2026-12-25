@@ -30,7 +30,11 @@
   document.querySelectorAll('[data-filter]').forEach(btn => btn.addEventListener('click', () => {
     const type = btn.dataset.filter;
     document.querySelectorAll('[data-filter]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
-    cards.forEach(c => c.hidden = type !== 'all' && c.dataset.category !== type);
+    cards.forEach(c => {
+      c.hidden = type === 'featured'
+        ? c.dataset.featured !== 'true'
+        : type !== 'all' && c.dataset.category !== type;
+    });
     updateCount();
   }));
   const reveal = [...document.querySelectorAll('.reveal')];

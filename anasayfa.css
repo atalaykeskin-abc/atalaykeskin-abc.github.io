@@ -141,3 +141,35 @@
   #tema-btn svg{left:10px}
 }
 
+/* Seçilmiş saha çalışmaları — aşama 2; varsayılan yedi çalışma korunur. */
+.role-priorities{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:28px 0 18px;padding:0;border:1px solid var(--edge);border-radius:10px;overflow:hidden;background:var(--surface-alt)}
+.role-priorities li{padding:22px;min-width:0;border-inline-end:1px solid var(--edge)}
+.role-priorities li:last-child{border-inline-end:0}
+.role-priorities li:first-child{border-top:3px solid var(--teal);padding-top:19px}
+.role-priorities span{display:block;font-size:12px;line-height:1.7;color:var(--teal);font-weight:750;margin-bottom:8px}
+.role-priorities strong{display:block;font-size:18px;line-height:1.45;letter-spacing:-.02em}
+.role-priorities p{font-size:15px;line-height:1.75;color:var(--sub);margin:12px 0 0}
+.case-context{max-width:88ch;font-size:15px;line-height:1.8;color:var(--sub);margin:18px 0 28px}
+.projects #projectGrid{align-items:stretch}
+.projects .project{display:flex;flex-direction:column}
+.projects .project-body{flex:1}
+.projects .project[data-featured=true]{border-top:3px solid var(--teal)}
+.projects .project-art{height:auto;min-height:74px;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:18px 22px}
+.projects .case-kind{font-size:12px;line-height:1.6;font-weight:750;color:var(--sub)}
+.projects .project[data-featured=true] .case-kind{color:var(--teal)}
+.projects .project-label{font-size:12px;line-height:1.65;min-height:0;text-transform:none;letter-spacing:.02em}
+.projects .project h3{min-height:0;font-size:22px;line-height:1.35;margin:10px 0 14px}
+.projects .project-intro{min-height:0;font-size:15px;line-height:1.8;margin-bottom:18px}
+.case-summary{margin:0 0 16px;padding-top:4px;border-top:1px solid var(--edge)}
+.case-summary dt{font-size:13px;line-height:1.6;font-weight:780;color:var(--teal);margin:15px 0 5px}
+.case-summary dd{font-size:15px;line-height:1.8;color:var(--sub);margin:0;overflow-wrap:break-word}
+.projects .project-details{font-size:14px;line-height:1.75;margin:0 0 16px}
+.projects .project-details p{font-size:14px;line-height:1.8;min-height:0;margin:10px 0}
+.projects .project-details dt{font-size:13px;text-transform:none;letter-spacing:0}
+.projects .project-details summary{min-height:44px}
+.projects .project-foot{font-size:12px;line-height:1.75;min-height:0}
+.case-disclosure{font-size:14px;line-height:1.8;color:var(--sub);background:var(--surface-alt);border-left:3px solid var(--teal);padding:16px 18px;margin:28px 0 0}
+@media screen and (max-width:900px){.role-priorities{grid-template-columns:minmax(0,1fr)}.role-priorities li{border-inline-end:0;border-bottom:1px solid var(--edge)}.role-priorities li:last-child{border-bottom:0}.case-context,.role-priorities p,.projects .project-intro,.case-summary dd,.projects .project-details,.projects .project-details p{font-size:16px}.projects .project-label,.projects .case-kind,.projects .project-foot{font-size:14px}.case-summary dt,.projects .project-details dt{font-size:15px}}
+@media screen and (max-width:700px){.role-priorities li{padding:20px}.role-priorities li:first-child{padding-top:17px}.role-priorities strong{font-size:19px}.role-priorities span{font-size:13px}.case-context{font-size:17px}.case-disclosure{font-size:15px}.projects .project-intro{font-size:17px}.projects .project-art{padding:16px 22px}}
+@media print{.role-priorities{display:block}.role-priorities li{border:0;padding:10px!important}.projects .project{break-inside:avoid}.projects .project-details{display:none}.projects #projectGrid{display:block}.projects .project{margin-bottom:20px}.case-summary dd,.case-context,.case-disclosure,.role-priorities p{color:#222!important}}
+
