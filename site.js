@@ -133,17 +133,19 @@
       try { url = new URL(link.getAttribute('href'), location.href); } catch { return; }
       if (url.origin !== location.origin) return;
       const cv = ['/cv', '/cv/', '/atalay-keskin-cv-2026.pdf'].includes(url.pathname);
-      const katalog = ['/katalog', '/katalog/', '/katalog/Atalay-Keskin.pdf'].includes(url.pathname);
+      const katalog = ['/katalog', '/katalog/', '/katalog/Atalay-Keskin.pdf', '/en/atalay-keskin-catalogue-en.pdf'].includes(url.pathname);
       const detay = Boolean(link.closest('#hakkimda'));
       if ((!cv && !(en && katalog)) || (!en && !detay)) return;
       link.href = en
-        ? (katalog ? '/en/atalay-keskin-catalogue-en.pdf' : detay ? '/en/atalay-keskin-resume-en.pdf' : '/en/atalay-keskin-cv-en.pdf')
+        ? (katalog ? '/en/katalog/' : detay ? '/en/atalay-keskin-resume-en.pdf' : '/en/atalay-keskin-cv-en.pdf')
         : '/atalay-keskin-ozgecmis-tr.pdf';
-      link.type = 'application/pdf'; link.target = '_blank'; link.rel = 'noopener noreferrer';
+      link.type = en && katalog ? 'text/html' : 'application/pdf';
+      link.target = en && katalog ? '_self' : '_blank'; link.rel = 'noopener noreferrer';
+      if (en && katalog) link.removeAttribute('download');
       const eski = link.textContent.trim();
       if (en && ['CV (Turkish PDF) ↗', 'CV (Turkish PDF)', 'Özgeçmiş ↗'].includes(eski)) link.textContent = 'CV (PDF) ↗';
       if (en && ['Detailed CV (Turkish)', 'Detailed CV', 'Ayrıntılı Özgeçmiş'].includes(eski)) link.textContent = 'Detailed résumé (PDF)';
-      if (en && ['Catalogue (Turkish) ↗', 'Kataloğu inceleyin ↗'].includes(eski)) link.textContent = 'Catalogue (PDF) ↗';
+      if (en && ['Catalogue (Turkish) ↗', 'Catalogue (PDF) ↗', 'Kataloğu inceleyin ↗'].includes(eski)) link.textContent = 'Catalogue ↗';
     });
     if (a.baslik) document.title = a.baslik;
     if (a.aciklama) document.querySelector('meta[name=description]')?.setAttribute('content', a.aciklama);
