@@ -118,6 +118,14 @@
     };
     resim(marka, a.amblem ?? '/amblem.png', 'amblem', true);
     resim(document.getElementById('iletisim'), a.gorsel ?? '/amblem-buyuk.webp', 'amblem-buyuk');
+    // Paylaşılan görseller dil klasörüne değil site köküne göre çözülür.
+    // Eski panel/önbellek kayıtlarındaki göreli yolları da düzeltir; veriyi değiştirmez.
+    document.querySelectorAll('img[src]').forEach(img => {
+      const src = img.getAttribute('src');
+      if (!src || /^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(src)) return;
+      const url = new URL(src, location.origin + '/');
+      img.setAttribute('src', url.pathname + url.search + url.hash);
+    });
     if (a.baslik) document.title = a.baslik;
     if (a.aciklama) document.querySelector('meta[name=description]')?.setAttribute('content', a.aciklama);
     if (a.renk1) document.documentElement.style.setProperty('--pink', a.renk1);
