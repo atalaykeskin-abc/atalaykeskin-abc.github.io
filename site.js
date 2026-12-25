@@ -126,6 +126,25 @@
       const url = new URL(src, location.origin + '/');
       img.setAttribute('src', url.pathname + url.search + url.hash);
     });
+    // Eski panel metinlerindeki varsayılan belge bağlantılarını da diline uygun tut.
+    // Kullanıcının farklı bir adrese verdiği özel bağlantılara dokunulmaz.
+    document.querySelectorAll('#top a[href], #hakkimda a[href]').forEach(link => {
+      let url;
+      try { url = new URL(link.getAttribute('href'), location.href); } catch { return; }
+      if (url.origin !== location.origin) return;
+      const cv = ['/cv', '/cv/', '/atalay-keskin-cv-2026.pdf'].includes(url.pathname);
+      const katalog = ['/katalog', '/katalog/', '/katalog/Atalay-Keskin.pdf'].includes(url.pathname);
+      const detay = Boolean(link.closest('#hakkimda'));
+      if ((!cv && !(en && katalog)) || (!en && !detay)) return;
+      link.href = en
+        ? (katalog ? '/en/atalay-keskin-catalogue-en.pdf' : detay ? '/en/atalay-keskin-resume-en.pdf' : '/en/atalay-keskin-cv-en.pdf')
+        : '/atalay-keskin-ozgecmis-tr.pdf';
+      link.type = 'application/pdf'; link.target = '_blank'; link.rel = 'noopener noreferrer';
+      const eski = link.textContent.trim();
+      if (en && ['CV (Turkish PDF) ↗', 'CV (Turkish PDF)', 'Özgeçmiş ↗'].includes(eski)) link.textContent = 'CV (PDF) ↗';
+      if (en && ['Detailed CV (Turkish)', 'Detailed CV', 'Ayrıntılı Özgeçmiş'].includes(eski)) link.textContent = 'Detailed résumé (PDF)';
+      if (en && ['Catalogue (Turkish) ↗', 'Kataloğu inceleyin ↗'].includes(eski)) link.textContent = 'Catalogue (PDF) ↗';
+    });
     if (a.baslik) document.title = a.baslik;
     if (a.aciklama) document.querySelector('meta[name=description]')?.setAttribute('content', a.aciklama);
     if (a.renk1) document.documentElement.style.setProperty('--pink', a.renk1);
