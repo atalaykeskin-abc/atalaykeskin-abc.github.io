@@ -1,0 +1,61 @@
+// Public canonical model validation. No storage, network or certification calculation.
+export const KIND_LABELS={profile:'Profil',experience:'Deneyim',education:'Eğitim',trainingGroup:'Eğitim grubu',competency:'Yetkinlik beyanı',work:'Çalışma'};
+const fail=message=>{throw new Error(message);};
+const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+const fields=(x,allowed,label)=>{if(!object(x))fail(label+': nesne bekleniyor');for(const key of Object.keys(x))if(!allowed.includes(key))fail(label+': bilinmeyen/özel alan '+key);for(const key of allowed)if(!(key in x))fail(label+': eksik alan '+key);};
+const text=(x,label)=>{if(typeof x!=='string'||!x.trim()||x.length>12000)fail(label+': metin bekleniyor');};
+const list=(x,label)=>{if(!Array.isArray(x))fail(label+': liste bekleniyor');};
+const unique=(xs,label)=>{list(xs,label);if(new Set(xs).size!==xs.length)fail(label+': tekrarlanan kimlik');};
+function links(xs,ids,label,required=false){unique(xs,label);if(required&&!xs.length)fail(label+': ilişki gerekli');for(const id of xs)if(!ids.has(id))fail(label+': bulunamayan kimlik '+id);}
+function publicURL(url){if(typeof url!=='string'||!url.startsWith('/')||url.startsWith('//')||/[\\?#]/.test(url))return false;let decoded;try{decoded=decodeURIComponent(url);}catch{return false;}return !/(\.\.|\/\/|[\\?#]|\/(?:uploads|private|ozel|api)(?:\/|$))/i.test(decoded)&&(['/','/en/'].includes(decoded)||decoded.endsWith('.pdf'));}
+export function dateBounds(date){
+  if(date===null)return null;
+  fields(date,['value','precision'],'Tarih');
+  const re={year:/^\d{4}$/,month:/^\d{4}-\d{2}$/,day:/^\d{4}-\d{2}-\d{2}$/};
+  if(!re[date.precision]?.test(date.value))fail('Tarih hassasiyeti/değeri uyuşmuyor');
+  const [y,m=1,d=1]=date.value.split('-').map(Number);if(y<1900||y>2200||m<1||m>12||d<1||d>new Date(Date.UTC(y,m,0)).getUTCDate())fail('Geçersiz takvim tarihi');
+  const min=Date.UTC(y,m-1,d),max=date.precision==='year'?Date.UTC(y,11,31):date.precision==='month'?Date.UTC(y,m,0):min;
+  return {min,max};
+}
+export function validateModel(model){
+  fields(model,['schema','schemaVersion','release','stage','status','person','domains','organizations','sources','evidenceSets','records','relations','credentialRecords','reviewItems','migration'],'Model');
+  if(model.schema!=='atalay-professional-record/1'||model.schemaVersion!==1||model.stage!==2||model.status!=='source-derived-draft')fail('Desteklenmeyen model sürümü/durumu');text(model.release,'Sürüm');
+  fields(model.person,['id','name'],'Kişi');text(model.person.name,'Kişi adı');
+  const global=new Set();const register=(row,label)=>{text(row.id,label+' kimliği');if(!/^[a-z][a-z0-9-]*$/.test(row.id)||global.has(row.id))fail(label+': geçersiz/tekrarlanan kimlik');global.add(row.id);};register(model.person,'Kişi');
+  for(const collection of ['domains','organizations','sources','evidenceSets','records','relations','credentialRecords','reviewItems']){list(model[collection],collection);for(const row of model[collection]){if(!object(row))fail(collection+': nesne bekleniyor');register(row,collection);}}
+  const ids=key=>new Set(model[key].map(x=>x.id));const domains=ids('domains'),orgs=ids('organizations'),sources=ids('sources'),evidence=ids('evidenceSets'),records=ids('records');
+  for(const s of model.sources){fields(s,['id','kind','label','url','edition','verification','sha256'],'Kaynak');text(s.label,'Kaynak adı');if(!['publication','framework','credentialEvidence'].includes(s.kind))fail('Kaynak türü bilinmiyor');
+    if(s.kind==='framework'){if(s.url!==null||s.edition!==null||s.sha256!==null||s.verification!=='edition-unverified')fail('Aşama 2 kaynak künyesi teyitsiz kalmalı');}
+    else if(!publicURL(s.url)||s.edition!==null||s.verification!=='reference-only'||(s.sha256!==null&&!/^[a-f0-9]{64}$/.test(s.sha256))||(s.kind==='publication'&&s.sha256===null))fail('Genel kaynak bağlantısı/referansı geçersiz');
+  }
+  const sourceById=new Map(model.sources.map(s=>[s.id,s]));
+  for(const d of model.domains){fields(d,['id','label','description','frameworkSourceIds'],'Alan');text(d.label,'Alan');text(d.description,'Alan açıklaması');links(d.frameworkSourceIds,sources,'Alan kaynağı');for(const id of d.frameworkSourceIds)if(sourceById.get(id).kind!=='framework')fail('Alan mevzuatı kaynak türü uyuşmuyor');}
+  for(const o of model.organizations){fields(o,['id','name','kind'],'Kurum');text(o.name,'Kurum adı');if(!['company','education'].includes(o.kind))fail('Kurum türü bilinmiyor');}
+  for(const e of model.evidenceSets){fields(e,['id','sourceIds','locator','note'],'Dayanak');links(e.sourceIds,sources,'Dayanak kaynağı',true);if(e.sourceIds.some(id=>sourceById.get(id).kind!=='publication'))fail('Kariyer dayanağı genel yayın olmalı');text(e.locator,'Dayanak konumu');text(e.note,'Dayanak sınırı');}
+  const methodClaims=new Set(),semanticRecords=new Set();
+  for(const r of model.records){fields(r,['id','kind','title','summary','domainIds','evidenceIds','period','organizationId','roles','method','declaredLevel','verification','visibility'],'Kayıt');if(!KIND_LABELS[r.kind])fail('Kayıt türü bilinmiyor');text(r.title,'Kayıt başlığı');text(r.summary,'Kayıt özeti');links(r.domainIds,domains,'Kayıt alanı',true);links(r.evidenceIds,evidence,'Kayıt dayanağı',true);
+    fields(r.period,['start','end'],'Dönem');const start=dateBounds(r.period.start),end=dateBounds(r.period.end);if(start&&end&&start.min>end.max)fail('Dönem sıralaması geçersiz');
+    if(r.organizationId!==null&&!orgs.has(r.organizationId))fail('Kayıt kurumu bulunamadı');if(r.organizationId!==null&&!['experience','education'].includes(r.kind))fail('Kurum kaydı yalnız deneyim/eğitimle bağlanır');
+    if(r.kind==='education'&&(!r.organizationId||model.organizations.find(o=>o.id===r.organizationId).kind!=='education'))fail('Eğitim kurumu gerekli');if(r.kind==='experience'&&r.organizationId!==null&&model.organizations.find(o=>o.id===r.organizationId).kind!=='company')fail('Deneyim kurumu türü uyuşmuyor');
+    unique(r.roles,'Görevler');for(const role of r.roles)text(role,'Görev');if(r.roles.length&&r.kind!=='experience')fail('Görev listesi deneyim olmalı');
+    if(r.method!==null||r.declaredLevel!==null){if(r.kind!=='competency'||!['UT','MT','PT','RT','VT'].includes(r.method)||![1,2,3].includes(r.declaredLevel)||!r.domainIds.includes('ndt'))fail('Yöntem/seviye bir yetkinlik beyanı olmalı');}
+    if(r.method!==null){if(methodClaims.has(r.method))fail('Yöntem beyanı ikinci kez kaydedilemez');methodClaims.add(r.method);}
+    const semanticKey=JSON.stringify([r.kind,r.title,r.organizationId,r.period]);if(semanticRecords.has(semanticKey))fail('Aynı mesleki bilgi ikinci kayıt olamaz');semanticRecords.add(semanticKey);
+    if(r.verification!=='source-derived'||r.visibility!=='public')fail('Kayıt doğrulama/gizlilik durumu geçersiz');
+  }
+  const personProfiles=model.records.filter(r=>r.kind==='profile');if(personProfiles.length!==1)fail('Tek profil kaydı gerekli');
+  const recordById=new Map(model.records.map(r=>[r.id,r]));const pairs=new Set();
+  for(const r of model.relations){fields(r,['id','fromId','toId','kind','note'],'İlişki');if(!records.has(r.fromId)||!records.has(r.toId)||r.fromId===r.toId)fail('İlişki ucu geçersiz');text(r.note,'İlişki sınırı');if(!['experience-context','education-project'].includes(r.kind))fail('İlişki türü bilinmiyor');const a=recordById.get(r.fromId),b=recordById.get(r.toId);if(r.kind==='experience-context'&&(!['work','competency'].includes(a.kind)||b.kind!=='experience'))fail('Deneyim bağlamı türleri uyuşmuyor');if(r.kind==='education-project'&&(a.kind!=='work'||b.kind!=='education'))fail('Eğitim projesi türleri uyuşmuyor');const pair=[r.fromId,r.toId,r.kind].join(':');if(pairs.has(pair))fail('Tekrarlanan ilişki');pairs.add(pair);}
+  for(const c of model.credentialRecords){fields(c,['id','kind','holderType','holderId','label','sourceIds','verification','visibility'],'Belge');if(!['certificate','authorization','accreditation'].includes(c.kind)||!['person','organization'].includes(c.holderType))fail('Belge türü/sahibi geçersiz');if(c.holderType==='person'&&c.holderId!==model.person.id||c.holderType==='organization'&&!orgs.has(c.holderId))fail('Belge sahibi bulunamadı');if(c.kind==='accreditation'&&c.holderType!=='organization')fail('Kuruluş akreditasyonu kişisel belge olamaz');links(c.sourceIds,sources,'Belge dayanağı',true);if(c.sourceIds.some(id=>sourceById.get(id).kind!=='credentialEvidence'))fail('CV/eğitim kaynağı sertifika dayanağı olamaz');text(c.label,'Belge adı');if(!['unverified','document-reviewed','issuer-confirmed'].includes(c.verification)||c.visibility!=='public')fail('Belge teyidi/gizliliği geçersiz');}
+  for(const f of model.reviewItems){fields(f,['id','title','detail','next','domainIds','sourceIds','state'],'İnceleme');for(const k of ['title','detail','next'])text(f[k],'İnceleme');links(f.domainIds,domains,'İnceleme alanı',true);links(f.sourceIds,sources,'İnceleme kaynağı',true);if(f.state!=='pending')fail('Aşama 2 incelemesi onaylanmış sayılmaz');}
+  fields(model.migration,['baselineRelease','baselineCommit','baselineSha256','mappings'],'Devir');text(model.migration.baselineRelease,'Referans sürüm');if(!/^[a-f0-9]{7,40}$/.test(model.migration.baselineCommit)||!/^[a-f0-9]{64}$/.test(model.migration.baselineSha256))fail('Devir referansı geçersiz');list(model.migration.mappings,'Devir eşlemeleri');const baselineIds=new Set(),mapped=new Set();for(const m of model.migration.mappings){fields(m,['baselineId','recordIds'],'Devir eşlemesi');text(m.baselineId,'Referans kimliği');if(baselineIds.has(m.baselineId))fail('Referans kaydı iki kez eşlenemez');baselineIds.add(m.baselineId);links(m.recordIds,records,'Devir kaydı',true);for(const id of m.recordIds){if(mapped.has(id))fail('Ana kayıt iki kez devredilemez');mapped.add(id);}}if(mapped.size!==records.size)fail('Eşlenmemiş ana kayıt var');
+  return model;
+}
+export function formatDate(date){dateBounds(date);return date===null?'Belirtilmedi':date.value;}
+export function formatPeriod(period){return formatDate(period.start)+' → '+formatDate(period.end);}
+export const normalize=value=>String(value??'').toLocaleLowerCase('tr-TR').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i');
+export function recordLabel(model,record){const organization=model.organizations.find(o=>o.id===record.organizationId);return organization?organization.name+' · '+record.title:record.title;}
+export function filterRecords(model,{query='',domain='all',kind='all'}={}){const orgs=new Map(model.organizations.map(o=>[o.id,o.name]));const terms=normalize(query).split(/\s+/).filter(Boolean);return model.records.filter(r=>(domain==='all'||r.domainIds.includes(domain))&&(kind==='all'||r.kind===kind)&&terms.every(t=>normalize([r.title,r.summary,r.id,...r.roles,r.method,orgs.get(r.organizationId),formatPeriod(r.period)].join(' ')).includes(t)));}
+export function modelStats(model){const kinds=Object.fromEntries(Object.keys(KIND_LABELS).map(k=>[k,model.records.filter(r=>r.kind===k).length]));return {records:model.records.length,kinds,organizations:model.organizations.length,publications:model.sources.filter(s=>s.kind==='publication').length,frameworks:model.sources.filter(s=>s.kind==='framework').length,evidenceSets:model.evidenceSets.length,relations:model.relations.length,personalCredentials:model.credentialRecords.filter(c=>c.holderType==='person').length,organizationCredentials:model.credentialRecords.filter(c=>c.holderType==='organization').length};}
+export function recordContext(model,id){const record=model.records.find(r=>r.id===id);if(!record)fail('Kayıt bulunamadı');const evidence=model.evidenceSets.filter(e=>record.evidenceIds.includes(e.id));const sourceIds=new Set(evidence.flatMap(e=>e.sourceIds));const frameworks=new Set(model.domains.filter(d=>record.domainIds.includes(d.id)).flatMap(d=>d.frameworkSourceIds));return {record,organization:model.organizations.find(o=>o.id===record.organizationId)||null,evidence,sources:model.sources.filter(s=>sourceIds.has(s.id)),frameworks:model.sources.filter(s=>frameworks.has(s.id)),relations:model.relations.filter(r=>r.fromId===id||r.toId===id)};}
+export function exportModel(model){validateModel(model);return JSON.stringify(model,null,2)+'\n';}
