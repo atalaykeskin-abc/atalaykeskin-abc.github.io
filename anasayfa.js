@@ -23,6 +23,49 @@
     if (e.key === 'Escape' && nav.classList.contains('open')) { close(); menu.focus(); }
   });
   matchMedia('(min-width:1221px)').addEventListener('change', e => { if (e.matches) close(); });
+  // #top görünürken yalnız amblem; giriş bölümü menünün altından çıktığında tam marka.
+  // Brand içeriği silinmez: panelden gelen marka metni ve mevcut logo aynen korunur.
+  const bar = document.getElementById('site-header'), hero = document.getElementById('top');
+  if (bar && hero) {
+    const brand = bar.querySelector('.brand');
+    let queued = false, measureHeight = true;
+    const syncBrand = () => {
+      queued = false;
+      if (measureHeight) {
+        measureHeight = false;
+        const previous = bar.dataset.heroMode;
+        bar.dataset.heroMode = 'full';
+        const height = bar.querySelector('.nav-inner')?.getBoundingClientRect().height;
+        if (height) bar.style.setProperty('--nav-full-height', `${height}px`);
+        bar.dataset.heroMode = previous;
+      }
+      const logo = brand?.querySelector('img.amblem');
+      const usableLogo = logo?.getAttribute('src') && !(logo.complete && !logo.naturalWidth);
+      const anchorInset = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+      const boundary = Math.max(bar.getBoundingClientRect().bottom, anchorInset);
+      const inHero = usableLogo && !hero.hidden && getComputedStyle(hero).display !== 'none'
+        && hero.getBoundingClientRect().bottom > boundary + 1;
+      const mode = inHero ? 'logo' : 'full';
+      if (bar.dataset.heroMode !== mode) bar.dataset.heroMode = mode;
+    };
+    const queueBrand = () => {
+      if (queued) return;
+      queued = true; requestAnimationFrame(syncBrand);
+    };
+    const remeasureBrand = () => { measureHeight = true; queueBrand(); };
+    addEventListener('scroll', queueBrand, { passive: true });
+    addEventListener('resize', remeasureBrand);
+    addEventListener('load', remeasureBrand);
+    addEventListener('pageshow', remeasureBrand);
+    if ('ResizeObserver' in window) {
+      const observer = new ResizeObserver(remeasureBrand);
+      observer.observe(hero); observer.observe(bar);
+    }
+    const logo = brand?.querySelector('img.amblem');
+    logo?.addEventListener('load', remeasureBrand);
+    logo?.addEventListener('error', remeasureBrand);
+    syncBrand();
+  }
   const cards = [...document.querySelectorAll('.project')];
   const status = document.getElementById('project-status');
   const updateCount = () => { if (status) status.textContent = words.count(cards.filter(c => !c.hidden).length); };
