@@ -264,6 +264,16 @@
   :root[data-palette=amblem]:not([data-theme=dark]) .filter[aria-pressed=true]{background:var(--pink);border-color:var(--pink)}
 }
 
+/* İletişim amblemi: bilgisayar/tablette sağda, mobilde içerikten sonra ortalı. */
+@media screen and (min-width:701px){
+  .contact:has(>.amblem-buyuk){display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:center;column-gap:clamp(24px,3.3vw,48px);padding-inline:max(24px,calc((100% - 1120px)/2))}
+  .contact:has(>.amblem-buyuk)>.wrap{width:100%;min-width:0;margin-inline:0}
+  .contact>.amblem-buyuk{width:100%;max-width:440px;height:auto;margin:0;justify-self:center;align-self:center}
+}
+@media screen and (max-width:700px){
+  .contact>.amblem-buyuk{display:block;width:min(440px,calc(100% - 36px));height:auto;margin:32px auto 0}
+}
+
 /* Ziyaretçi görünümü altta; hesap bağlantıları yalnız İletişim bölümünde. */
 .foot{align-items:center;gap:20px 28px}
 .footer-preferences{display:flex;align-items:center;flex-wrap:wrap;gap:12px;max-width:100%}
