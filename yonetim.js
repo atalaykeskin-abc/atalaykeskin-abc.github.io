@@ -14,7 +14,7 @@ async function ekranSec(id,focus=true){
   try{history.replaceState(null,'','#'+id);}catch{}
   const current=()=>valid()&&ticket===viewTicket;
   try{
-    if(id==='site-icerik-ekrani'){const m=await import('/editor.js?v=20261226-h04');if(current()){editor=m;await editor.editorBaslat(valid);}}
+    if(id==='site-icerik-ekrani'){const m=await import('/editor.js?v=20261226-studio1');if(current()){editor=m;await editor.editorBaslat(valid);}}
     else if(id==='belgeler-ekrani'||id==='medya-ekrani'){const m=await import('/medya-panel.js?v=20261226-h04');if(current()){modules.media=m;await m.medyaPanelBaslat(valid);}}
     else if(id==='kaynak-ekrani'){const m=await import('/kaynak-panel.js?v=20261226-h04');if(current()){modules.resources=m;await m.kaynakPanelBaslat(valid);}}
     else if(id==='yetki-ekrani')await listeyiYukle();

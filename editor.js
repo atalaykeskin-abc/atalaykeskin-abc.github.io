@@ -1,14 +1,17 @@
+import { sectionWorkbench } from '/editor-workbench.js?v=20261226-studio1';
 import { dbAl } from '/yetki.js';
 import { bilgiAl } from '/yayin.js?v=panel2';
 import { medyaSec,medyaURL } from '/medya.js?v=panel2';
 import { doc, runTransaction } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 
 const BOLUM = { top: 'Ana bölüm', hakkimda: 'Hakkımda', uzmanlik: 'Uzmanlık', projeler: 'Projeler', yolculuk: 'Kariyer', iletisim: 'İletişim', footer: 'Alt bilgi' };
-const OGE = '.ek,.grid>article,.tile,.project,.step,.badge,.about-copy>p,.actions>a,#iletisim a.btn';
 const $ = id => document.getElementById(id);
 const yap = (tag, props = {}, ...alt) => { const e = Object.assign(document.createElement(tag), props); e.append(...alt); return e; };
 let veri, kaynak, aktif, tumVeri, kayitHam = null, dil = 'tr', owner = () => false, inputHandler = null;
 const kaynaklar = {};
+const viewStates = new Map();
+let draftReference = '', selectedSection = 'top';
+function editorIcerikAl(){const p=$('p-icerik');p?.querySelector('.section-workbench')?.dispose?.();return p;}
 const BOS_RESIM = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22200%22%3E%3Crect width=%22100%25%22 height=%22100%25%22 fill=%22%23999%22/%3E%3C/svg%3E';
 // [hedef kap, kap yoksa oluşturulacak sınıf, HTML]
 const YENI = {
@@ -36,74 +39,35 @@ const alan = (ad, deger, degis, tip = 'text') => {
   const i = yap(deger.length > 60 ? 'textarea' : 'input');
   if (i.tagName === 'INPUT') i.type = tip;
   i.value = deger;
-  i.oninput = () => degis(i.value);
+  const valid=owner;i.oninput = () => {if(valid())degis(i.value);};
   return yap('label', {}, ad, i);
 };
 const dugme = (ad, is, cls = 'btn-secondary') => { const valid=owner; return yap('button', { type: 'button', className: 'btn ' + cls, textContent: ad, onclick: event => { if(valid())return is(event); } }); };
 
-function resimYukle(img, ciz) {
+function resimYukle(img, ciz, valid=owner) {
   const sec=yap('input',{type:'file',accept:'image/png,image/jpeg,image/webp',onchange:async e=>{
-    const file=e.target.files[0];if(!file)return;
+    const file=e.target.files[0];if(!file||!valid())return;
     try{if(file.size>10*1024*1024)throw new Error('Resim en fazla 10 MB olabilir.');
-      const b=await createImageBitmap(file);try{if(b.width*b.height>40000000)throw new Error('Görsel çok büyük.');const o=Math.min(1,800/Math.max(b.width,b.height)),c=yap('canvas',{width:Math.max(1,Math.round(b.width*o)),height:Math.max(1,Math.round(b.height*o))});c.getContext('2d').drawImage(b,0,0,c.width,c.height);img.src=c.toDataURL('image/webp',.86);delete img.dataset.medya;}finally{b.close();}ciz();}
+      const b=await createImageBitmap(file);try{if(!valid())return;if(b.width*b.height>40000000)throw new Error('Görsel çok büyük.');const o=Math.min(1,800/Math.max(b.width,b.height)),c=yap('canvas',{width:Math.max(1,Math.round(b.width*o)),height:Math.max(1,Math.round(b.height*o))});c.getContext('2d').drawImage(b,0,0,c.width,c.height);img.src=c.toDataURL('image/webp',.86);delete img.dataset.medya;}finally{b.close();}ciz();}
     catch(x){alert(x.message||'Resim okunamadı.');}
   }});
-  return yap('div',{className:'image-controls'},sec,dugme('Kütüphaneden seç',async()=>{const x=await medyaSec();if(!x)return;img.dataset.medya=x.id;img.src=BOS_RESIM;img.alt=x.alt||x.ad;ciz();}));
-}
-
-function gez(el, hedef, ciz) {
-  if (el.matches(OGE)) {
-    const kutu = yap('fieldset');
-    kutu.append(yap('div', { className: 'form-row' },
-      dugme('↑', () => { el.previousElementSibling?.before(el); ciz(); }),
-      dugme('Kopyala', () => { el.after(el.cloneNode(true)); ciz(); }),
-      dugme('Sil', () => { if (confirm('Bu öğe silinsin mi?')) { el.remove(); ciz(); } }, 'btn-danger')));
-    hedef.append(kutu); hedef = kutu;
-  }
-  if (el.dataset.category !== undefined) hedef.append(alan('Kategori (ai / ndt / automation)', el.dataset.category, x => el.dataset.category = x));
-  if (el.tagName === 'A') hedef.append(alan('Bağlantı adresi', el.getAttribute('href') || '', x => el.setAttribute('href', x)));
-  if (el.tagName === 'IMG') {
-    const s=el.getAttribute('src')||'',thumb=yap('img',{className:'editor-thumb',alt:el.alt||'Görsel önizlemesi',src:s});
-    if(el.dataset.medya)medyaURL(el.dataset.medya).then(url=>thumb.src=url).catch(()=>{});
-    hedef.append(thumb);
-    hedef.append(alan('Resim adresi (URL ile değiştirmek için)',s.startsWith('data:')?'':s,x=>{el.setAttribute('src',x);delete el.dataset.medya;}));
-    hedef.append(yap('label',{},'Yeni resim yükle',resimYukle(el,ciz)),alan('Resim açıklaması',el.alt,x=>el.alt=x));
-  }
-  for (const n of [...el.childNodes]) {
-    if (n.nodeType === 1) gez(n, hedef, ciz);
-    else if (n.nodeType === 3 && n.nodeValue.trim()) { const ad=el.closest('h1,h2,h3')?'Başlık metni':el.tagName==='A'?'Bağlantı metni':el.closest('p')?'Paragraf metni':el.classList.contains('eyebrow')?'Üst etiket':'Metin';hedef.append(alan(ad,n.nodeValue,x=>n.nodeValue=x)); }
-  }
+  sec.setAttribute('aria-label','Yeni görsel dosyası seçin');
+  return yap('div',{className:'image-controls'},sec,dugme('Kütüphaneden seç',async()=>{if(!valid())return;const x=await medyaSec();if(!x||!valid())return;img.dataset.medya=x.id;img.src=BOS_RESIM;img.alt=x.alt||x.ad;ciz();}));
 }
 
 const govde = id => kaynak.getElementById(id) || kaynak.querySelector(id);
-
 function bolumCiz(id) {
-  const p = $('p-icerik');
-  const asil = govde(id);
-  if (!asil) { p.textContent = 'Bu bölüm sayfada bulunamadı.'; return; }
-  const kopya = asil.cloneNode(false);
-  kopya.innerHTML = veri.html[id] ?? asil.innerHTML;
-  let ilk=true;
-  const ciz = () => {
-    if(!ilk)kirli();ilk=false;
-    veri.html[id] = kopya.innerHTML;
-    const f = yap('div');
-    for (const c of kopya.children) gez(c, f, ciz);
-    f.oninput = () => veri.html[id] = kopya.innerHTML;
-    const ekler = yap('div', { className: 'form-row' }, yap('strong', { textContent: 'Yeni eleman:' }),
-      ...Object.keys(YENI).map(t => dugme('+ ' + t, () => { ekleOge(kopya, t); ciz(); f.lastElementChild?.scrollIntoView({ block: 'nearest' }); })));
-    const menuSil = veri.ek.some(e => e.id === id) ? [dugme('Bu menüyü ve içeriğini sil', () => {
-      if (!confirm('Menü ve içeriği silinsin mi?')) return;
-      veri.ek = veri.ek.filter(e => e.id !== id); delete veri.html[id];kirli();sekmeSil(id);
-    }, 'btn-danger')] : [];
-    p.replaceChildren(ekler, f, yap('div', { className: 'form-row' }, ...menuSil, ...(menuSil.length ? [] : [dugme('Bu bölümü varsayılana döndür', () => {
-      if (confirm('Bölüm ilk haline dönsün mü?')) { delete veri.html[id];kirli();bolumCiz(id); }
-    }, 'btn-danger')])));
-  };
-  const onceki = veri.html[id];
-  ciz();
-  if (onceki === undefined) delete veri.html[id];
-  else veri.html[id] = onceki; // yalnız görüntüleme / dil değiştirme metni yeniden yazmaz
+  const p=editorIcerikAl(),asil=govde(id);if(!asil){p.textContent='Bu bölüm sayfada bulunamadı.';return;}
+  const draft=veri,session=owner,key=dil+':'+id;
+  if(!viewStates.has(key))viewStates.set(key,{original:draft.html[id],hadOriginal:Object.hasOwn(draft.html,id)});
+  const state=viewStates.get(key),current=()=>session()&&veri===draft&&p.firstElementChild===workbench;
+  const workbench=sectionWorkbench({source:asil,value:draft.html[id],id,label:BOLUM[id]||draft.ek.find(e=>e.id===id)?.ad||'İçerik',lang:dil,state,valid:current,
+    onChange:(html,isBase)=>{if(!current())return;if(isBase&&!state.hadOriginal)delete draft.html[id];else draft.html[id]=isBase?state.original:html;kirli();},
+    field:alan,imageTools:resimYukle,resolveImage:medyaURL,addNode:ekleOge,
+    onReset:()=>{if(confirm('Bu dildeki bölüm ilk haline dönsün mü? Canlıya yansıtmak için ayrıca yayınlamalısınız.')){delete draft.html[id];viewStates.delete(key);kirli();bolumCiz(id);}},
+    onDelete:draft.ek.some(e=>e.id===id)?()=>{if(!confirm('Menü ve içeriği taslaktan silinsin mi?'))return;draft.ek=draft.ek.filter(e=>e.id!==id);delete draft.html[id];viewStates.delete(key);kirli();sekmeSil(id);}:null
+  });
+  p.replaceChildren(workbench);
 }
 
 // Amblem ayarı: yükle, gizle veya varsayılana dön
@@ -155,6 +119,7 @@ function paletAlani(a) {
 }
 
 function ayarCiz() {
+  editorIcerikAl();
   const a = veri.ayar;
   if (dil === 'en') {
     const menu = ['#hakkimda', '#uzmanlik', '#projeler', '#yolculuk', '#iletisim'].map(h =>
@@ -207,6 +172,7 @@ function bolumOlustur(e) {
 }
 
 function yeniMenuCiz() {
+  editorIcerikAl();
   let ad = '', adres = '';
   $('p-icerik').replaceChildren(
     alan('Menü adı', '', x => ad = x.trim()),
@@ -222,6 +188,7 @@ function yeniMenuCiz() {
 }
 
 function baglantiCiz(e) {
+  editorIcerikAl();
   $('p-icerik').replaceChildren(
     alan('Menü adı', e.ad, x => e.ad = x),
     alan('Bağlantı adresi', e.href, x => e.href = x),
@@ -229,7 +196,7 @@ function baglantiCiz(e) {
 }
 
 let degisiklik=false;
-function kirli(){degisiklik=true;const e=$('editor-durum');if(e)e.textContent='Yayınlanmamış değişiklikler var';const m=$('m-site');if(m&&!$('p-kaydet')?.disabled)m.textContent='';}
+function kirli(){degisiklik=!!tumVeri&&JSON.stringify(tumVeri)!==draftReference;const e=$('editor-durum');if(e){e.textContent=degisiklik?'Yayınlanmamış değişiklikler var':'Değişiklik yok · yayındaki içerik';e.classList.toggle('is-dirty',degisiklik);}const m=$('m-site');if(m&&!$('p-kaydet')?.disabled)m.textContent='';}
 addEventListener('beforeunload',e=>{if(degisiklik){e.preventDefault();e.returnValue='';}});
 function yedekIndir(){const u=URL.createObjectURL(new Blob([JSON.stringify(tumVeri,null,2)],{type:'application/json'}));yap('a',{href:u,download:'site-icerik-yedegi-'+new Date().toISOString().slice(0,10)+'.json'}).click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 async function onizle(){
@@ -269,40 +236,47 @@ async function kaydet() {
       current.exists() ? tx.update(ref, { json }) : tx.set(ref, { json });
     });
     if(!valid())return;
-    kayitHam = json;
+    kayitHam = json;draftReference=json;
     try{localStorage.setItem('site',json);}catch{}
-    const ayni=JSON.stringify(tumVeri)===json;degisiklik=!ayni;m.textContent=ayni?'Türkçe ve İngilizce içerikler birlikte yayınlandı.':'Tıklama anındaki taslak yayınlandı. Bu sırada yaptığınız yeni değişiklikler henüz yayınlanmadı.';$('editor-durum').textContent=ayni?'Son değişiklikler yayında':'Yayınlanmamış yeni değişiklikler var';
+    const ayni=JSON.stringify(tumVeri)===json;degisiklik=!ayni;m.textContent=ayni?'Türkçe ve İngilizce içerikler birlikte yayınlandı.':'Tıklama anındaki taslak yayınlandı. Bu sırada yaptığınız yeni değişiklikler henüz yayınlanmadı.';$('editor-durum').textContent=ayni?'Son değişiklikler yayında':'Yayınlanmamış yeni değişiklikler var';$('editor-durum').classList.toggle('is-dirty',!ayni);
   } catch (e) { if(valid()){m.className = 'msg err'; m.textContent = e.message || e.code;} }
   finally{if(valid())b.disabled=false;}
 }
 
 export function editorTemizle(){
-  owner=()=>false;aktif=false;degisiklik=false;veri=kaynak=tumVeri=null;kayitHam=null;
-  const root=$('site-yonetimi');if(inputHandler){root.removeEventListener('input',inputHandler);root.removeEventListener('change',inputHandler);}inputHandler=null;root.replaceChildren();
+  owner=()=>false;aktif=false;degisiklik=false;veri=kaynak=tumVeri=null;kayitHam=null;draftReference='';selectedSection='top';viewStates.clear();
+  editorIcerikAl();
+  const root=$('site-yonetimi');if(inputHandler){root.removeEventListener('input',inputHandler);root.removeEventListener('change',inputHandler);}inputHandler=null;root.onclick=root.onkeydown=null;root.replaceChildren();
 }
 export async function editorBaslat(gecerli=()=>false) {
   if(!gecerli()||(aktif&&owner===gecerli))return;
   editorTemizle();owner=gecerli;const valid=gecerli;
   aktif = true;
   const kok = $('site-yonetimi');
-  inputHandler=e=>{if(valid()&&e.target.id!=='editor-language')kirli();};
+  inputHandler=e=>{if(valid()&&!e.target.closest('[data-editor-ui]'))kirli();};
   kok.addEventListener('input',inputHandler);kok.addEventListener('change',inputHandler);
+  kok.onclick=e=>{for(const d of kok.querySelectorAll('.editor-backup[open],.editor-add[open]'))if(!d.contains(e.target))d.open=false;};
+  kok.onkeydown=e=>{if(e.key!=='Escape')return;const d=kok.querySelector('.editor-backup[open],.editor-add[open]');if(d){e.preventDefault();d.open=false;d.querySelector('summary').focus();}};
   const icerik = yap('div', { id: 'p-icerik' });
   const yayinDugmesi=Object.assign(dugme('Her iki dili yayınla',kaydet,'btn-primary'),{id:'p-kaydet'});
   const yedek=yap('input',{type:'file',accept:'application/json,.json',hidden:true,id:'editor-yedek'});
-  yedek.onchange=async()=>{try{if(!valid())return;const f=yedek.files[0];if(!f)return;if(f.size>900000)throw new Error('Yedek en fazla 900 KB olabilir.');const v=JSON.parse(await f.text());if(!valid())return;if(!v.html||!v.ayar||!Array.isArray(v.ek)||Array.isArray(v.html)||typeof v.html!=='object'||typeof v.ayar!=='object')throw new Error('Geçerli bir site içerik yedeği değil.');if(!confirm('Türkçe ve İngilizce taslaklar bu yedekle değişsin mi? Yayınlamak için ayrıca yayınla düğmesine basmanız gerekir.'))return;tumVeri=v;$('editor-language').onchange();kirli();}catch(e){if(valid())alert(e.message);}finally{yedek.value='';}};
+  yedek.onchange=async()=>{try{if(!valid())return;const f=yedek.files[0];if(!f)return;if(f.size>900000)throw new Error('Yedek en fazla 900 KB olabilir.');const v=JSON.parse(await f.text());if(!valid())return;if(!v.html||!v.ayar||!Array.isArray(v.ek)||Array.isArray(v.html)||typeof v.html!=='object'||typeof v.ayar!=='object')throw new Error('Geçerli bir site içerik yedeği değil.');if(!confirm('Türkçe ve İngilizce taslaklar bu yedekle değişsin mi? Yayınlamak için ayrıca yayınla düğmesine basmanız gerekir.'))return;tumVeri=v;viewStates.clear();$('editor-language').onchange();kirli();}catch(e){if(valid())alert(e.message);}finally{yedek.value='';}};
+  yedek.dataset.editorUi='true';
+  const tools=yap('details',{className:'editor-backup'},yap('summary',{textContent:'Yedek / aktarım'}),yap('div',{className:'editor-backup-menu'},dugme('İçerik yedeğini indir',yedekIndir),dugme('Yedeği içe aktar',()=>yedek.click()),yedek));
   const alt = yap('div', {className:'editor-save'},
-    yap('div', { className: 'form-row' },yayinDugmesi,dugme('Taslağı önizle',onizle),dugme('İçerik yedeğini indir',yedekIndir),dugme('Yedeği içe aktar',()=>yedek.click()),yedek),
-    yap('p',{id:'editor-durum',className:'muted',textContent:'Değişiklikler yayınla düğmesine basılana kadar taslaktır.'}),yap('div', { id: 'm-site', className: 'msg',role:'status' }));
-  const tabs = yap('nav', { className: 'tabs' });
+    yap('div',{className:'editor-save-status'},yap('span',{id:'editor-durum',className:'editor-draft-state',role:'status',textContent:'İçerik yükleniyor…'}),yap('small',{textContent:'Taslak bu sekmede tutulur. Yayın iki dili birlikte günceller.'})),
+    yap('div', { className: 'editor-save-actions' },tools,dugme('Önizle',onizle),yayinDugmesi),yap('div', { id: 'm-site', className: 'msg',role:'status' }));
+  const sectionSelect=yap('select',{id:'editor-section'});sectionSelect.dataset.editorUi='true';sectionSelect.setAttribute('aria-label','Düzenlenecek bölüm');
+  const tabs = yap('nav', { className: 'tabs editor-section-tabs' });tabs.setAttribute('aria-label','Sayfa bölümleri');
   const sec = (b, is, site) => {
-    [...tabs.children].forEach(x => x.classList.toggle('on', x === b));
+    [...tabs.children].forEach(x => {x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',String(x===b));});
+    selectedSection=b.dataset.id||'top';sectionSelect.value=selectedSection;
     icerik.hidden = alt.hidden = !site;
     is();
   };
   const ekle = (ad, is, site) => { const b = yap('button', { type: 'button', className: 'tab', textContent: ad, onclick: () => sec(b, is, site) }); tabs.append(b); return b; };
-  const kutu = yap('div', { className: 'kutu' }, alt, icerik);
-  kok.replaceChildren(tabs,kutu);
+  const kutu = yap('div', { className: 'kutu editor-canvas' }, icerik);
+  kok.replaceChildren(alt,tabs,kutu);
   alt.querySelectorAll('button').forEach(b=>b.disabled=true);
   try {
     const [html, english, kayit] = await Promise.all([
@@ -315,11 +289,13 @@ export async function editorBaslat(gecerli=()=>false) {
     if (english) kaynaklar.en = new DOMParser().parseFromString(english, 'text/html');
     kayitHam = kayit?.json ?? null;
     tumVeri = { html: {}, ayar: {}, ek: [], ...JSON.parse(kayitHam || '{}') };
+    if(english){tumVeri.diller||={};tumVeri.diller.en||={html:{},ayar:{},ek:[]};tumVeri.diller.en.html||={};tumVeri.diller.en.ayar||={};tumVeri.diller.en.ek||=[];}
     const dilSec = yap('select', { id: 'editor-language' },
       yap('option', { value: 'tr', textContent: 'Türkçe — TR' }),
       yap('option', { value: 'en', textContent: english ? 'English — EN' : 'English — önce /en/ dosyasını yükleyin', disabled: !english }));
-    const languageBar = yap('div', { className: 'editor-language-bar' }, yap('label', {}, 'Düzenleme dili', dilSec),
-      yap('span', { textContent: 'TR / EN taslakları ayrı tutulur. PDF dosyaları Belge merkezi, resimler Görsel kitaplığı ekranından yönetilir.', style: 'font-size:12px' }));
+    dilSec.dataset.editorUi='true';
+    const languageBar = yap('div', { className: 'editor-language-bar' }, yap('label', {}, 'Düzenleme dili', dilSec),yap('label',{},'Bölüme git',sectionSelect),
+      yap('span', { textContent: 'Önce dili ve bölümü, ardından düzenleyeceğiniz öğeyi seçin. PDF ve görseller kendi merkezlerinden yönetilir.' }));
     dilSec.setAttribute('aria-label', 'Düzenleme dili');
     tabs.before(languageBar);
     const renderLanguage = () => {
@@ -336,20 +312,23 @@ export async function editorBaslat(gecerli=()=>false) {
       sekmeEkle = e => {
         const b = ekle(e.ad, () => e.href ? baglantiCiz(e) : bolumCiz(e.id), true);
         b.dataset.id = e.id; if (arti) arti.before(b);
+        if(![...sectionSelect.options].some(o=>o.value===e.id))sectionSelect.append(yap('option',{value:e.id,textContent:e.ad}));
         return b;
       };
-      sekmeSil = id => { tabs.querySelector(`[data-id="${id}"]`)?.remove(); tabs.firstElementChild.click(); };
-      for (const [id, ad] of Object.entries(BOLUM)) ekle(ad, () => bolumCiz(id), true);
+      sekmeSil = id => { tabs.querySelector(`[data-id="${id}"]`)?.remove();[...sectionSelect.options].find(o=>o.value===id)?.remove();tabs.firstElementChild.click(); };
+      for (const [id, ad] of Object.entries(BOLUM)){const b=ekle(ad,()=>bolumCiz(id),true);b.dataset.id=id;}
       veri.ek.forEach(e => { if (!e.href) bolumOlustur(e); sekmeEkle(e); });
-      arti = ekle('+ Yeni menü', yeniMenuCiz, true);
-      ekle('Genel ayarlar', ayarCiz, true);
-      tabs.firstElementChild.click();
+      arti = ekle('+ Yeni menü', yeniMenuCiz, true);arti.dataset.id='new-menu';
+      ekle('Genel ayarlar', ayarCiz, true).dataset.id='ayar';
+      sectionSelect.replaceChildren(...[...tabs.children].map(b=>yap('option',{value:b.dataset.id,textContent:b.textContent})));
+      sectionSelect.onchange=()=>[...tabs.children].find(b=>b.dataset.id===sectionSelect.value)?.click();
+      ([...tabs.children].find(b=>b.dataset.id===selectedSection)||tabs.firstElementChild).click();
     };
     dilSec.onchange = renderLanguage;
-    renderLanguage();alt.querySelectorAll('button').forEach(b=>b.disabled=false);
-  } catch (e) { if(valid()){aktif=false;icerik.textContent = 'İçerik okunamadı: ' + (e.code || e.message);} }
+    renderLanguage();draftReference=JSON.stringify(tumVeri);kirli();alt.querySelectorAll('button').forEach(b=>b.disabled=false);
+  } catch (e) { if(valid()){aktif=false;$('editor-durum').textContent='İçerik yüklenemedi';icerik.replaceChildren(yap('div',{className:'notice',role:'status'},yap('p',{textContent:'İçerik okunamadı: '+(e.code||e.message)}),dugme('Yeniden dene',()=>editorBaslat(valid))));} }
 }
 export function editorDiliSec(value){const s=$('editor-language');if(s&&[...s.options].some(o=>o.value===value&&!o.disabled)){s.value=value;s.onchange();}}
 export function editorTemaSec(){editorDiliSec('tr');[...document.querySelectorAll('#site-yonetimi .tab')].find(b=>b.textContent==='Genel ayarlar')?.click();}
 export const editorKirliMi=()=>degisiklik;
-export const editorKirliTemizle=()=>{degisiklik=false;};
+export const editorKirliTemizle=()=>{degisiklik=false;draftReference=JSON.stringify(tumVeri);};
