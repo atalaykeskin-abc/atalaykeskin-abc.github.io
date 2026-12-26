@@ -264,6 +264,25 @@
   :root[data-palette=amblem]:not([data-theme=dark]) .filter[aria-pressed=true]{background:var(--pink);border-color:var(--pink)}
 }
 
+/* Ziyaretçi görünümü altta; hesap bağlantıları yalnız İletişim bölümünde. */
+.foot{align-items:center;gap:20px 28px}
+.footer-preferences{display:flex;align-items:center;flex-wrap:wrap;gap:12px;max-width:100%}
+.preferences-label{font-size:13px;font-weight:650;margin-inline-end:2px}
+.palette-swatch{width:44px;height:44px;flex:none;border:3px solid #6a7e88;border-radius:10px;padding:0;position:relative}
+.palette-swatch[data-visitor-palette=yesil]{background:linear-gradient(135deg,#086d70 0 50%,#102a3a 50% 100%)}
+.palette-swatch[data-visitor-palette=amblem]{background:linear-gradient(135deg,#79466f 0 50%,#e8c48f 50% 100%)}
+.palette-swatch[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 1px #fff}
+.palette-swatch[aria-pressed=true]:after{content:"✓";position:absolute;inset:9px;border-radius:50%;background:#091d29;color:#fff;font-size:13px;font-weight:800;line-height:20px;text-align:center}
+.footer-preferences #tema-btn{width:44px;height:44px;margin-inline-start:4px;background:#ffffff0d;color:#f5eef7;border-color:#91a9b4}
+.footer-preferences #tema-btn svg{left:10px;top:10px}
+.contact-access{margin-top:30px;padding-top:22px;border-top:1px solid currentColor;max-width:720px}
+.access-label{display:block;font-size:13px;font-weight:650;margin-bottom:12px}
+.access-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.access-actions a,.access-actions #account{display:inline-flex;align-items:center;justify-content:center;min-height:44px;max-width:100%;padding:10px 15px;border:1px solid var(--edge);border-radius:6px;background:var(--surface);color:var(--ink);font-size:14px;line-height:1.5;text-decoration:none;white-space:normal;overflow-wrap:anywhere}
+.contact-access #auth-message:not(:empty){margin-top:12px;border-radius:6px;padding:12px 15px;background:var(--surface);color:var(--ink);overflow-wrap:anywhere}
+@media screen and (max-width:700px){.foot{align-items:flex-start;gap:18px}.footer-preferences{flex-basis:100%}.preferences-label{font-size:14px}.access-actions a,.access-actions #account{font-size:15px}.contact-access{margin-top:26px}}
+@media print{.footer-preferences,.contact-access{display:none!important}}
+
 /* #top içinde sade marka. Menü yüksekliği sabit: geçiş sırasında içerik sıçramaz. */
 @media screen{
   .nav-bar[data-hero-mode=logo] .nav-inner{justify-content:flex-start;gap:24px;min-height:var(--nav-full-height,86px)}

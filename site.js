@@ -12,8 +12,15 @@
     delete a[k];
     if (icerik.ayar?.[k] !== undefined) a[k] = icerik.ayar[k];
   }
-  // İki renk paleti de aynı açık/koyu mekanizmasını kullanır; eski kayıtlar yeşil kalır.
-  document.documentElement.dataset.palette = a.palet === 'amblem' ? 'amblem' : 'yesil';
+  // Panel varsayılanı korunur; ziyaretçi tercihi yalnız bu tarayıcıya kaydedilir.
+  let paletSecimi = null;
+  try { paletSecimi = localStorage.getItem('palet'); } catch {}
+  const paletUygula = () => {
+    const palet = ['yesil', 'amblem'].includes(paletSecimi) ? paletSecimi : (a.palet === 'amblem' ? 'amblem' : 'yesil');
+    document.documentElement.dataset.palette = palet;
+    document.querySelectorAll('[data-visitor-palette]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.visitorPalette === palet)));
+  };
+  paletUygula();
   let secim = null;
   try { secim = JSON.parse(localStorage.getItem('tema')); } catch {}
   const tema = () => {
@@ -22,7 +29,8 @@
     // Ziyaretçinin seçimi, otomatik tema değişene veya 12 saat geçene kadar geçerli
     const gecerli = secim && secim.oto === oto && Date.now() - secim.zaman < 43200000;
     document.documentElement.dataset.theme = gecerli ? secim.tema : oto;
-    if (a.palet === 'amblem') document.querySelector('meta[name="theme-color"]')?.setAttribute('content', document.documentElement.dataset.theme === 'dark' ? '#231c2c' : '#fffdfb');
+    const koyu = document.documentElement.dataset.theme === 'dark';
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', document.documentElement.dataset.palette === 'amblem' ? (koyu ? '#231c2c' : '#fffdfb') : (koyu ? '#142d3b' : '#ffffff'));
     document.getElementById('tema-btn')?.setAttribute('aria-checked', String(document.documentElement.dataset.theme === 'dark'));
     return oto;
   };
@@ -37,8 +45,22 @@
   };
 
   const temaDugmesi = () => {
-    const yer = document.querySelector('.nav-right');
-    if (!yer) return;
+    const yer = document.getElementById('footer-preferences');
+    if (!yer || document.getElementById('tema-btn')) return;
+    const etiket = Object.assign(document.createElement('span'), { className: 'preferences-label', textContent: en ? 'Appearance' : 'Görünüm' });
+    yer.append(etiket);
+    for (const [id, ad] of [['yesil', en ? 'Green / petrol palette' : 'Yeşil / petrol paleti'], ['amblem', en ? 'Emblem · purple / gold palette' : 'Amblem · mor / altın paleti']]) {
+      const p = Object.assign(document.createElement('button'), { type: 'button', className: 'palette-swatch', title: ad });
+      p.dataset.visitorPalette = id;
+      p.setAttribute('aria-label', ad);
+      p.onclick = () => {
+        paletSecimi = id;
+        try { localStorage.setItem('palet', id); } catch {}
+        paletUygula(); tema();
+      };
+      yer.append(p);
+    }
+    paletUygula();
     const b = Object.assign(document.createElement('button'), { id: 'tema-btn', type: 'button' });
     b.setAttribute('role', 'switch');
     b.setAttribute('aria-label', en ? 'Dark theme' : 'Koyu tema');
@@ -51,7 +73,7 @@
       try { localStorage.setItem('tema', JSON.stringify(secim)); } catch {}
       tema();
     };
-    yer.prepend(b);
+    yer.append(b);
     tema();
   };
 
@@ -80,12 +102,13 @@
   };
 
   window.siteUygula = () => {
-    temaDugmesi();
+    // Eski panelin iletişim HTML'si değişse de erişim kontrolleri kaybolmasın.
+    const erisim = document.getElementById('contact-access');
     for (const e of icerik.ek || []) {
       const href = e.href || '#' + e.id;
       if (/^\s*javascript:/i.test(href)) continue;
       const l = Object.assign(document.createElement('a'), { href, textContent: e.ad });
-      document.getElementById('memberLink')?.before(l);
+      document.getElementById('nav')?.append(l);
       if (e.href) continue;
       const s = Object.assign(document.createElement('section'), { id: e.id, className: 'skills section' });
       s.innerHTML = '<div class="wrap"><div class="section-head"><div class="eyebrow"></div><h2 class="display"></h2></div></div>';
@@ -99,6 +122,12 @@
       t.innerHTML = html; temizle(t.content);
       el.replaceChildren(t.content);
     }
+    if (erisim && !erisim.isConnected) {
+      const iletisim = document.getElementById('iletisim');
+      iletisim?.querySelectorAll('#memberLink, #manageLink, #account, #auth-message, #contact-access').forEach(e => e.remove());
+      (iletisim?.querySelector('.wrap') || iletisim)?.append(erisim);
+    }
+    temaDugmesi();
     for (const id of a.gizli || []) {
       document.getElementById(id)?.setAttribute('hidden', '');
       document.querySelector(`#nav a[href="#${id}"]`)?.setAttribute('hidden', '');
