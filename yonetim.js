@@ -12,7 +12,7 @@ async function ekranSec(id,focus=true){
   try{history.replaceState(null,'','#'+id);}catch{}
   const state=generation;
   try{
-    if(id==='site-icerik-ekrani'){editor=await import('/editor.js?v=panel2');if(state===generation&&role==='admin')await editor.editorBaslat();}
+    if(id==='site-icerik-ekrani'){editor=await import('/editor.js?v=20261226-palet7');if(state===generation&&role==='admin')await editor.editorBaslat();}
     else if(id==='belgeler-ekrani'||id==='medya-ekrani'){const m=await import('/medya-panel.js?v=panel2');if(state===generation&&role==='admin')await m.medyaPanelBaslat();}
     else if(id==='kaynak-ekrani'){const m=await import('/kaynak-panel.js?v=panel2');if(state===generation&&role==='admin')await m.kaynakPanelBaslat();}
     else if(id==='yetki-ekrani')await listeyiYukle();
@@ -25,6 +25,7 @@ async function ekranSec(id,focus=true){
 document.querySelectorAll('[data-admin-screen]').forEach(b=>b.onclick=()=>ekranSec(b.dataset.adminScreen));
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>ekranSec(b.dataset.go));
 document.querySelectorAll('[data-edit-lang]').forEach(b=>b.onclick=async()=>{await ekranSec('site-icerik-ekrani');editor?.editorDiliSec(b.dataset.editLang);});
+document.querySelectorAll('[data-edit-theme]').forEach(b=>b.onclick=async()=>{await ekranSec('site-icerik-ekrani');editor?.editorTemaSec();});
 $('girisBtn').onclick=async()=>{$('girisBtn').disabled=true;try{await signInWithPopup(auth,provider);}catch(e){if(e.code!=='auth/popup-closed-by-user')hata('giris-msg',new Error('Giriş tamamlanamadı. Açılır pencere ve bağlantı izinlerini kontrol edin.'));}finally{$('girisBtn').disabled=false;}};
 async function cikis(){if(editor?.editorKirliMi()&&!confirm('Yayınlanmamış taslaklarınız var. Çıkış yaparsanız kaybolur. Devam edilsin mi?'))return;try{await signOut(auth);editor?.editorKirliTemizle();location.reload();}catch(e){alert('Çıkış tamamlanamadı. '+(e.message||e.code));}}
 $('cikisBtn1').onclick=$('cikisBtn2').onclick=cikis;

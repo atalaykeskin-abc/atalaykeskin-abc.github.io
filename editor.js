@@ -123,19 +123,51 @@ function amblemAlani(ad, anahtar, varsayilan, boyut) {
     dugme('Varsayılan', () => { delete a[anahtar];delete a[anahtar+'Medya'];goster();kirli(); })));
 }
 
+function paletVurgusu(a) {
+  const h = new Date().getHours();
+  const koyu = a.mod === 'dark' || (a.mod !== 'light' && (h < (a.bas ?? 8) || h >= (a.son ?? 18)));
+  return a.palet === 'amblem' ? (koyu ? '#9d598b' : '#79466f') : '#c24c18';
+}
+function paletAlani(a) {
+  const dugmeler = [], durum = yap('p', { id: 'site-palet-durum', className: 'muted', role: 'status' });
+  const secenekler = [
+    ['yesil', 'Mevcut yeşil', 'Endüstriyel yeşil / petrol · açık ve koyu', ['#102a3a', '#086d70', '#c24c18']],
+    ['amblem', 'Amblem · mor ve altın', 'Erik moru, şampanya altın ve sıcak fildişi', ['#79466f', '#dfb476', '#b87992']]
+  ];
+  const guncelle = () => {
+    const palet = a.palet === 'amblem' ? 'amblem' : 'yesil';
+    for (const b of dugmeler) b.setAttribute('aria-pressed', String(b.dataset.palet === palet));
+    durum.textContent = (palet === 'amblem' ? 'Amblem paleti' : 'Mevcut yeşil palet') + ' seçili. Açık/koyu modu aşağıdan seçilir. ' + (a.renk1 ? 'Özel vurgu renginiz korunuyor; isterseniz paletin varsayılanına dönebilirsiniz.' : 'Paletin varsayılan vurgu renkleri kullanılır.');
+    const renk = $('site-vurgu'); if (renk && !a.renk1) renk.value = paletVurgusu(a);
+  };
+  const kartlar = yap('div', { className: 'theme-options' });
+  for (const [id, ad, aciklama, renkler] of secenekler) {
+    const ornek = yap('span', { className: 'theme-sample ' + id },
+      yap('img', { src: '/amblem.png', alt: '', width: 94, height: 44 }),
+      yap('span', { className: 'theme-colors' }, ...renkler.map(c => yap('i', { style: 'background:' + c }))));
+    ornek.setAttribute('aria-hidden', 'true');
+    const b = yap('button', { type: 'button', className: 'theme-choice', onclick: () => { a.palet = id; kirli(); guncelle(); } },
+      ornek, yap('strong', { textContent: ad }), yap('span', { className: 'theme-description', textContent: aciklama }));
+    b.dataset.palet = id; dugmeler.push(b); kartlar.append(b);
+  }
+  guncelle();
+  return yap('fieldset', { className: 'site-theme-settings' }, yap('legend', { textContent: 'Site renk paleti · TR / EN ortak' }), kartlar, durum);
+}
+
 function ayarCiz() {
   const a = veri.ayar;
   if (dil === 'en') {
     const menu = ['#hakkimda', '#uzmanlik', '#projeler', '#yolculuk', '#iletisim'].map(h =>
       alan('İngilizce menü: ' + BOLUM[h.slice(1)], a.menu?.[h] || kaynak.querySelector(`#nav a[href="${h}"]`)?.textContent || '', x => (a.menu ||= {})[h] = x));
     $('p-icerik').replaceChildren(
-      yap('p', { textContent: 'İngilizce başlık, açıklama ve menü metinleri. Tema, logo ve görünürlük iki dil için ortaktır; bunları Türkçe sekmesindeki Genel ayarlar bölümünden düzenleyin.' }),
+      yap('p', { textContent: 'İngilizce başlık, açıklama ve menü metinleri. Renk paleti, açık/koyu modu, logo ve görünürlük iki dil için ortaktır.' }),
+      dugme('Ortak tema ve renk ayarlarını aç', editorTemaSec),
       alan('İngilizce site başlığı', a.baslik || kaynak.title, x => a.baslik = x),
       alan('İngilizce arama motoru açıklaması', a.aciklama || kaynak.querySelector('meta[name=description]').content, x => a.aciklama = x),
       ...menu);
     return;
   }
-  const sec = yap('select', { onchange: e => a.mod = e.target.value },
+  const sec = yap('select', { id: 'site-tema-modu', onchange: e => { a.mod = e.target.value; if (!a.renk1) $('site-vurgu').value = paletVurgusu(a); } },
     ...[['auto', 'Otomatik (saate göre)'], ['light', 'Her zaman açık'], ['dark', 'Her zaman koyu']].map(([value, t]) => yap('option', { value, textContent: t })));
   sec.value = a.mod || 'auto';
   const menu = ['#hakkimda', '#uzmanlik', '#projeler', '#yolculuk', '#iletisim'].map(h =>
@@ -144,14 +176,19 @@ function ayarCiz() {
     type: 'checkbox', checked: !(a.gizli || []).includes(id),
     onchange: e => a.gizli = e.target.checked ? (a.gizli || []).filter(x => x !== id) : [...(a.gizli || []), id]
   })));
+  const vurgu = alan('Özel vurgu rengi (isteğe bağlı)', a.renk1 || paletVurgusu(a), x => { a.renk1 = x; $('site-palet-durum').textContent = 'Özel vurgu rengi taslakta seçildi; palet ve açık/koyu modu korunur. Değişiklik henüz yayınlanmadı.'; }, 'color');
+  vurgu.querySelector('input').id = 'site-vurgu';
   $('p-icerik').replaceChildren(
-    yap('label', {}, 'Tema', sec),
+    paletAlani(a),
+    yap('label', {}, 'Açık / koyu modu', sec),
+    yap('p', { className: 'muted', textContent: 'Bu seçim iki dil için başlangıç modudur. Ziyaretçi güneş/ay düğmesiyle geçici tercih yapabilir. Saatler otomatik modda kullanılır; kaydetmek için Her iki dili yayınla düğmesine basın.' }),
     alan('Açık tema başlangıç saati', String(a.bas ?? 8), x => a.bas = +x, 'number'),
     alan('Koyu tema başlangıç saati', String(a.son ?? 18), x => a.son = +x, 'number'),
     alan('Site başlığı', a.baslik || kaynak.title, x => a.baslik = x),
     alan('Arama motoru açıklaması', a.aciklama || kaynak.querySelector('meta[name=description]').content, x => a.aciklama = x),
     alan('Üst sol ad', a.marka || 'ATALAY KESKİN', x => a.marka = x),
-    alan('Vurgu rengi', a.renk1 || '#ff5baf', x => a.renk1 = x, 'color'),
+    vurgu,
+    dugme('Paletin varsayılan vurgu rengine dön', () => { delete a.renk1; $('site-vurgu').value = paletVurgusu(a); kirli(); $('site-palet-durum').textContent = 'Özel vurgu kaldırıldı; seçilen paletin açık/koyu varsayılanları kullanılacak. Değişiklik henüz yayınlanmadı.'; }),
     amblemAlani('Üst menü amblemi', 'amblem', '/amblem.png', 320),
     amblemAlani('İletişim altındaki büyük görsel', 'gorsel', '/amblem-buyuk.webp', 1200),
     ...menu, ...goster);
@@ -202,6 +239,8 @@ async function onizle(){
   d.querySelectorAll('script,iframe,object,embed').forEach(n=>n.remove());
   d.querySelectorAll('*').forEach(n=>[...n.attributes].forEach(a=>{if(/^on/i.test(a.name)||/^\s*javascript:/i.test(a.value))n.removeAttribute(a.name);}));
   const a=tumVeri.ayar||{},h=new Date().getHours();d.documentElement.dataset.theme=a.mod==='dark'||(a.mod!=='light'&&(h<(a.bas??8)||h>=(a.son??18)))?'dark':'light';
+  d.documentElement.dataset.palette=a.palet==='amblem'?'amblem':'yesil';
+  if(a.renk1)d.documentElement.style.setProperty('--pink',a.renk1);
   for(const id of a.gizli||[])d.getElementById(id)?.setAttribute('hidden','');
   for(const [href,text]of Object.entries({...a.menu,...veri.ayar.menu}))d.querySelectorAll('#nav a').forEach(n=>{if(n.getAttribute('href')===href)n.textContent=text;});
   for(const [key,cap,cls,src]of [['amblem','.brand','amblem','/amblem.png'],['gorsel','#iletisim','amblem-buyuk','/amblem-buyuk.webp']]){
@@ -299,5 +338,6 @@ export async function editorBaslat() {
   } catch (e) { icerik.textContent = 'İçerik okunamadı: ' + (e.code || e.message); }
 }
 export function editorDiliSec(value){const s=$('editor-language');if(s&&[...s.options].some(o=>o.value===value&&!o.disabled)){s.value=value;s.onchange();}}
+export function editorTemaSec(){editorDiliSec('tr');[...document.querySelectorAll('#site-yonetimi .tab')].find(b=>b.textContent==='Genel ayarlar')?.click();}
 export const editorKirliMi=()=>degisiklik;
 export const editorKirliTemizle=()=>{degisiklik=false;};

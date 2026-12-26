@@ -231,6 +231,39 @@
 .career-current h3{font-size:23px;line-height:1.4;margin:0 0 10px}.career-current p{font-size:17px;line-height:1.8;color:var(--sub);margin:0}
 @media print{.career-availability,.career-current,.career-current p{color:#222!important;background:white!important;break-inside:avoid;border-color:#aaa}}
 
+/* Amblem paleti: erik moru, şampanya altın ve sıcak fildişi. Yeşil varsayılan değişmez. */
+@media screen{
+  :root[data-palette=amblem]{--bg:#faf7f5;--surface:#fffdfb;--surface-alt:#f1e9ef;--ink:#32243b;--sub:#66566c;--edge:#dfd0dd;--pink:#79466f;--teal:#754067;--hero:#f3eaef;--hero-text:#58455f;--focus:#a96725;--shadow:0 12px 36px #3b24490a;--emblem-gold:#805322;--emblem-glow:#ead7e2}
+  :root[data-palette=amblem][data-theme=dark]{--bg:#17131e;--surface:#231c2c;--surface-alt:#2c2235;--ink:#f5eef7;--sub:#c8b9cd;--edge:#4b3b55;--pink:#9d598b;--teal:#e8c48f;--hero:#201629;--hero-text:#e3d7e8;--focus:#edc58d;--shadow:none;--emblem-gold:#e8c48f;--emblem-glow:#4a2c48}
+  :root[data-palette=amblem] .career-hero{background:radial-gradient(ellipse at 92% 12%,var(--emblem-glow) 0,transparent 54%),var(--hero)}
+  :root[data-palette=amblem] .hero-tag,:root[data-palette=amblem] .hero-content h1 span,:root[data-palette=amblem] .career-hero h1 .hero-role,:root[data-palette=amblem] .contact .eyebrow{color:var(--emblem-gold)}
+  :root[data-palette=amblem] .hero-content h1 .hero-first{color:white}
+  :root[data-palette=amblem] .hero-specialties,:root[data-palette=amblem] .career-hero .hero-portrait span,:root[data-palette=amblem] .contact p{color:var(--hero-text)}
+  :root[data-palette=amblem] .hero-links{color:#eadfeb}
+  :root[data-palette=amblem] .hero-bottom span{color:#d6c6db}
+  :root[data-palette=amblem] .career-availability{color:var(--hero-text);border-left-color:var(--emblem-gold)}
+  :root[data-palette=amblem] .case-media>a{background:#2b2037}
+  :root[data-palette=amblem] .career-hero .hero-portrait{background:#352840;border-color:#7f6483;box-shadow:0 20px 50px #160d2326}
+  :root[data-palette=amblem] .hero .btn-secondary,:root[data-palette=amblem] .contact .btn-secondary{border-color:#a98f9c}
+  :root[data-palette=amblem] .contact .contact-note{color:#c9b7cd}
+  :root[data-palette=amblem] .amblem-buyuk{background:#21182c;border-color:#9b7d8b4d}
+  :root[data-palette=amblem] .instrument{background:#291e35;border-color:#725b79}
+  :root[data-palette=amblem] .instrument-title,:root[data-palette=amblem] .instrument p{color:#d6c6db}
+  :root[data-palette=amblem] .footer{background:#17111f;color:#c7b4cb}
+  :root[data-palette=amblem] .foot a{color:#eadde9}
+  :root[data-palette=amblem]:not([data-theme=dark]) .hero,:root[data-palette=amblem]:not([data-theme=dark]) .contact{color:var(--ink)}
+  :root[data-palette=amblem]:not([data-theme=dark]) .hero-content h1 .hero-first,:root[data-palette=amblem]:not([data-theme=dark]) .hero-bottom strong,:root[data-palette=amblem]:not([data-theme=dark]) .career-hero .hero-portrait strong{color:var(--ink)}
+  :root[data-palette=amblem]:not([data-theme=dark]) .hero-links{color:var(--teal)}
+  :root[data-palette=amblem]:not([data-theme=dark]) .hero-bottom{border-color:#d8c6d4}
+  :root[data-palette=amblem]:not([data-theme=dark]) .hero-bottom span{color:#6a546f}
+  :root[data-palette=amblem]:not([data-theme=dark]) .hero-bottom>div{border-bottom-color:#d8c6d4}
+  :root[data-palette=amblem]:not([data-theme=dark]) .career-hero .hero-portrait{background:#fffbf7;border-color:#d7c3d3}
+  :root[data-palette=amblem]:not([data-theme=dark]) .hero .btn-secondary,:root[data-palette=amblem]:not([data-theme=dark]) .contact .btn-secondary{color:var(--ink);border-color:#bda6bb}
+  :root[data-palette=amblem]:not([data-theme=dark]) .contact .contact-note{color:var(--sub)}
+  :root[data-palette=amblem]:not([data-theme=dark]) .career-availability{background:#ffffff70}
+  :root[data-palette=amblem]:not([data-theme=dark]) .filter[aria-pressed=true]{background:var(--pink);border-color:var(--pink)}
+}
+
 /* #top içinde sade marka. Menü yüksekliği sabit: geçiş sırasında içerik sıçramaz. */
 @media screen{
   .nav-bar[data-hero-mode=logo] .nav-inner{justify-content:flex-start;gap:24px;min-height:var(--nav-full-height,86px)}

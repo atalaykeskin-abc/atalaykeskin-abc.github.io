@@ -12,6 +12,8 @@
     delete a[k];
     if (icerik.ayar?.[k] !== undefined) a[k] = icerik.ayar[k];
   }
+  // İki renk paleti de aynı açık/koyu mekanizmasını kullanır; eski kayıtlar yeşil kalır.
+  document.documentElement.dataset.palette = a.palet === 'amblem' ? 'amblem' : 'yesil';
   let secim = null;
   try { secim = JSON.parse(localStorage.getItem('tema')); } catch {}
   const tema = () => {
@@ -20,6 +22,7 @@
     // Ziyaretçinin seçimi, otomatik tema değişene veya 12 saat geçene kadar geçerli
     const gecerli = secim && secim.oto === oto && Date.now() - secim.zaman < 43200000;
     document.documentElement.dataset.theme = gecerli ? secim.tema : oto;
+    if (a.palet === 'amblem') document.querySelector('meta[name="theme-color"]')?.setAttribute('content', document.documentElement.dataset.theme === 'dark' ? '#231c2c' : '#fffdfb');
     document.getElementById('tema-btn')?.setAttribute('aria-checked', String(document.documentElement.dataset.theme === 'dark'));
     return oto;
   };
