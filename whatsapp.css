@@ -1,0 +1,36 @@
+/* Sabit WhatsApp: harici resim, yazı tipi, izleyici veya eklenti yok. */
+#whatsapp-widget{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));z-index:60;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wa-launch{display:flex;align-items:center;gap:12px;text-decoration:none;max-width:calc(100vw - 32px)}
+.wa-label{background:var(--surface,#fff);color:var(--ink,#102a3a);padding:12px 18px;border-radius:999px;font-size:14px;font-weight:750;box-shadow:0 6px 28px #102a3a18;border:1px solid var(--edge,#d5dfe3)}
+.wa-icon{display:grid;place-items:center;width:64px;height:64px;flex:none;border-radius:50%;background:#25d366;box-shadow:0 8px 26px #0e703236}
+.wa-icon svg{width:37px;height:37px;fill:none;stroke:#fff;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.wa-icon .wa-handset{fill:#fff;stroke:none}
+.wa-launch:hover .wa-icon{background:#20c35e}
+.wa-launch:focus-visible,.wa-dialog :is(a,button,input,textarea,summary):focus-visible{outline:3px solid var(--focus,#ca5c25);outline-offset:4px}
+.wa-dialog{position:fixed;inset:auto max(20px,env(safe-area-inset-right)) calc(100px + env(safe-area-inset-bottom)) auto;margin:0;width:min(390px,calc(100% - 32px));max-width:calc(100vw - 32px);max-height:calc(100dvh - 126px - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;padding:22px;border:1px solid var(--edge,#d5dfe3);border-radius:18px;background:var(--surface,#fff);color:var(--ink,#102a3a);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 18px 70px #0003}
+.wa-dialog:not([open]){display:none}
+.wa-dialog::backdrop{background:#07192355}
+.wa-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.wa-head h2{font-size:21px;letter-spacing:-.025em;line-height:1.25;margin:0}
+.wa-close{display:grid;place-items:center;flex:none;width:44px;height:44px;min-height:44px;padding:0;background:var(--surface-alt,#eaf0f1);border:1px solid var(--edge,#d5dfe3);border-radius:50%;color:var(--ink,#102a3a);font:28px/1 system-ui;cursor:pointer}
+.wa-dialog #wa-intro{font-size:14px;color:var(--sub,#4d6470);margin:0 0 16px}
+.wa-form{display:grid;gap:7px}
+.wa-form label{font-size:13px;font-weight:700;margin-top:3px}
+.wa-form :is(input,textarea){display:block;box-sizing:border-box;min-width:0;width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--edge,#d5dfe3);border-radius:8px;background:var(--bg,#f4f7f7);color:var(--ink,#102a3a);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wa-form textarea{resize:vertical;max-height:230px}
+.wa-preview{font-size:13px;margin:4px 0 0;min-width:0}
+.wa-preview summary{display:list-item;cursor:pointer;color:var(--teal,#086d70);padding:10px 2px;min-height:44px;font-weight:700}
+#wa-preview-text{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface-alt,#eaf0f1);padding:12px;border-radius:8px;margin:0 0 6px}
+.wa-form .wa-privacy{font-size:12px;line-height:1.6;color:var(--sub,#4d6470);margin:0 0 5px}
+.wa-send{display:flex;justify-content:center;align-items:center;min-height:48px;padding:12px 15px;background:#087c45;color:#fff;border-radius:9px;font-size:15px;font-weight:750;text-decoration:none;text-align:center}
+.wa-send:hover{background:#066a3b}
+@media screen{html.whatsapp-ready .footer{padding-bottom:calc(108px + env(safe-area-inset-bottom))}}
+@media screen and (max-width:500px){
+ #whatsapp-widget{right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom))}
+ .wa-launch{gap:9px}.wa-icon{width:56px;height:56px}.wa-icon svg{width:33px;height:33px}
+ .wa-label{font-size:13px;padding:11px 14px}
+ .wa-dialog{right:max(16px,env(safe-area-inset-right));bottom:calc(88px + env(safe-area-inset-bottom));max-height:calc(100dvh - 108px - env(safe-area-inset-bottom));padding:18px}
+ .wa-head h2{font-size:20px}
+}
+@media screen and (max-height:500px){.wa-dialog{inset:12px max(16px,env(safe-area-inset-right)) auto auto;max-height:calc(100dvh - 24px);border-radius:12px}}
+@media print{#whatsapp-widget,.wa-dialog{display:none!important}}
