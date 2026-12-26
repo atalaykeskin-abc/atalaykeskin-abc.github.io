@@ -4,7 +4,7 @@ import {kaynakTemizle} from '/kaynak.js?v=20261226-h04';
 const $=id=>document.getElementById(id),el=(tag,p={},...kids)=>{const n=Object.assign(document.createElement(tag),p);n.append(...kids);return n;};
 appAl();const auth=authAl();let currentUser=null,role=null,generation=0,editor=null,viewTicket=0,izin=()=>false,logoutBusy=false;
 const modules={};
-const ekranlar=['profil','kariyer-envanteri','mesleki-kayit','kariyer-studyo','belge-turet','site-icerik-ekrani','belgeler-ekrani','medya-ekrani','kaynak-ekrani','yetki-ekrani','siteler-ekrani','google-takvim'];
+const ekranlar=['profil','kariyer-envanteri','mesleki-kayit','kariyer-studyo','belge-turet','yayin-kontrol','site-icerik-ekrani','belgeler-ekrani','medya-ekrani','kaynak-ekrani','yetki-ekrani','siteler-ekrani','google-takvim'];
 const goster=id=>['durum','giris','yetkisiz','icerik'].forEach(k=>$(k).hidden=k!==id);
 const hata=(id,e)=>{$(id).className='msg err';$(id).textContent=e.message||e.code||'İşlem tamamlanamadı.';};
 async function ekranSec(id,focus=true){
@@ -18,6 +18,7 @@ async function ekranSec(id,focus=true){
     else if(id==='mesleki-kayit'){const m=await import('/professional-record.js?v=20261226-record2');if(current()){modules.professional=m;await m.professionalRecordBaslat(valid);}}
     else if(id==='kariyer-studyo'){const m=await import('/career-studio.js?v=20261226-studio3');if(current()){modules.studio=m;await m.careerStudioBaslat(valid);}}
     else if(id==='belge-turet'){const m=await import('/document-derive.js?v=20261226-doc5');if(current()){modules.documents=m;await m.documentDeriveBaslat(valid);}}
+    else if(id==='yayin-kontrol'){const m=await import('/release-control.js?v=20261226-release6');if(current()){modules.release=m;await m.releaseControlBaslat(valid);}}
     else if(id==='site-icerik-ekrani'){const m=await import('/editor.js?v=20261226-studio1');if(current()){editor=m;await editor.editorBaslat(valid);}}
     else if(id==='belgeler-ekrani'||id==='medya-ekrani'){const m=await import('/medya-panel.js?v=20261226-h04');if(current()){modules.media=m;await m.medyaPanelBaslat(valid);}}
     else if(id==='kaynak-ekrani'){const m=await import('/kaynak-panel.js?v=20261226-h04');if(current()){modules.resources=m;await m.kaynakPanelBaslat(valid);}}
@@ -61,7 +62,7 @@ $('ozet-yenile').onclick=async()=>{const valid=izin;if(!valid())return;const m=a
 addEventListener('hashchange',()=>ekranSec(location.hash.slice(1),false));
 onAuthStateChanged(auth,async user=>{
   const ticket=++generation;rolOnbellekTemizle();viewTicket++;izin=()=>false;currentUser=user;role=null;window.panelReady=!user;$('baglanti-hata').hidden=true;
-  modules.documents?.documentDeriveTemizle();modules.studio?.careerStudioTemizle();modules.professional?.professionalRecordTemizle();modules.inventory?.careerInventoryTemizle();editor?.editorTemizle();modules.media?.medyaPanelTemizle();modules.resources?.kaynakPanelTemizle();modules.bookmarks?.sitelerTemizle();modules.dashboard?.ozetiTemizle();kaynakTemizle();
+  modules.release?.releaseControlTemizle();modules.documents?.documentDeriveTemizle();modules.studio?.careerStudioTemizle();modules.professional?.professionalRecordTemizle();modules.inventory?.careerInventoryTemizle();editor?.editorTemizle();modules.media?.medyaPanelTemizle();modules.resources?.kaynakPanelTemizle();modules.bookmarks?.sitelerTemizle();modules.dashboard?.ozetiTemizle();kaynakTemizle();
   document.querySelectorAll('dialog').forEach(d=>d.close());$('takvim-frame').removeAttribute('src');
   for(const id of ['listeGovde','dashboard-stats','bookmark-summary'])$(id).replaceChildren();
   for(const id of ['v-ad','v-mail','v-zaman','rolTag'])$(id).textContent='—';
