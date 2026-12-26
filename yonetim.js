@@ -4,7 +4,7 @@ import {kaynakTemizle} from '/kaynak.js?v=20261226-h04';
 const $=id=>document.getElementById(id),el=(tag,p={},...kids)=>{const n=Object.assign(document.createElement(tag),p);n.append(...kids);return n;};
 appAl();const auth=authAl();let currentUser=null,role=null,generation=0,editor=null,viewTicket=0,izin=()=>false,logoutBusy=false;
 const modules={};
-const ekranlar=['profil','kariyer-envanteri','mesleki-kayit','site-icerik-ekrani','belgeler-ekrani','medya-ekrani','kaynak-ekrani','yetki-ekrani','siteler-ekrani','google-takvim'];
+const ekranlar=['profil','kariyer-envanteri','mesleki-kayit','kariyer-studyo','site-icerik-ekrani','belgeler-ekrani','medya-ekrani','kaynak-ekrani','yetki-ekrani','siteler-ekrani','google-takvim'];
 const goster=id=>['durum','giris','yetkisiz','icerik'].forEach(k=>$(k).hidden=k!==id);
 const hata=(id,e)=>{$(id).className='msg err';$(id).textContent=e.message||e.code||'İşlem tamamlanamadı.';};
 async function ekranSec(id,focus=true){
@@ -16,6 +16,7 @@ async function ekranSec(id,focus=true){
   try{
     if(id==='kariyer-envanteri'){const m=await import('/career-inventory.js?v=20261226-inventory1');if(current()){modules.inventory=m;await m.careerInventoryBaslat(valid);}}
     else if(id==='mesleki-kayit'){const m=await import('/professional-record.js?v=20261226-record2');if(current()){modules.professional=m;await m.professionalRecordBaslat(valid);}}
+    else if(id==='kariyer-studyo'){const m=await import('/career-studio.js?v=20261226-studio3');if(current()){modules.studio=m;await m.careerStudioBaslat(valid);}}
     else if(id==='site-icerik-ekrani'){const m=await import('/editor.js?v=20261226-studio1');if(current()){editor=m;await editor.editorBaslat(valid);}}
     else if(id==='belgeler-ekrani'||id==='medya-ekrani'){const m=await import('/medya-panel.js?v=20261226-h04');if(current()){modules.media=m;await m.medyaPanelBaslat(valid);}}
     else if(id==='kaynak-ekrani'){const m=await import('/kaynak-panel.js?v=20261226-h04');if(current()){modules.resources=m;await m.kaynakPanelBaslat(valid);}}
@@ -32,7 +33,7 @@ document.querySelectorAll('[data-edit-lang]').forEach(b=>b.onclick=async()=>{con
 document.querySelectorAll('[data-edit-theme]').forEach(b=>b.onclick=async()=>{const valid=izin;await ekranSec('site-icerik-ekrani');if(valid())editor?.editorTemaSec();});
 $('girisBtn').onclick=async()=>{const b=$('girisBtn');if(b.disabled)return;b.disabled=true;try{await signInWithPopup(auth,provider);}catch(e){if(e.code!=='auth/popup-closed-by-user')hata('giris-msg',new Error('Giriş tamamlanamadı. Açılır pencere ve bağlantı izinlerini kontrol edin.'));}finally{b.disabled=false;}};
 async function cikis(){
-  if(logoutBusy)return;if(editor?.editorKirliMi()&&!confirm('Yayınlanmamış taslaklarınız var. Çıkış yaparsanız kaybolur. Devam edilsin mi?'))return;
+  if(logoutBusy)return;if((editor?.editorKirliMi()||modules.studio?.careerStudioKirliMi())&&!confirm('Yayınlanmamış taslaklarınız var. Çıkış yaparsanız kaybolur. Devam edilsin mi?'))return;
   logoutBusy=true;const state=generation;
   try{await signOut(auth);}catch(e){if(state===generation)hata('panel-feedback',new Error('Çıkış tamamlanamadı. '+(e.message||e.code)));}finally{logoutBusy=false;}
 }
@@ -59,7 +60,7 @@ $('ozet-yenile').onclick=async()=>{const valid=izin;if(!valid())return;const m=a
 addEventListener('hashchange',()=>ekranSec(location.hash.slice(1),false));
 onAuthStateChanged(auth,async user=>{
   const ticket=++generation;rolOnbellekTemizle();viewTicket++;izin=()=>false;currentUser=user;role=null;window.panelReady=!user;$('baglanti-hata').hidden=true;
-  modules.professional?.professionalRecordTemizle();modules.inventory?.careerInventoryTemizle();editor?.editorTemizle();modules.media?.medyaPanelTemizle();modules.resources?.kaynakPanelTemizle();modules.bookmarks?.sitelerTemizle();modules.dashboard?.ozetiTemizle();kaynakTemizle();
+  modules.studio?.careerStudioTemizle();modules.professional?.professionalRecordTemizle();modules.inventory?.careerInventoryTemizle();editor?.editorTemizle();modules.media?.medyaPanelTemizle();modules.resources?.kaynakPanelTemizle();modules.bookmarks?.sitelerTemizle();modules.dashboard?.ozetiTemizle();kaynakTemizle();
   document.querySelectorAll('dialog').forEach(d=>d.close());$('takvim-frame').removeAttribute('src');
   for(const id of ['listeGovde','dashboard-stats','bookmark-summary'])$(id).replaceChildren();
   for(const id of ['v-ad','v-mail','v-zaman','rolTag'])$(id).textContent='—';
