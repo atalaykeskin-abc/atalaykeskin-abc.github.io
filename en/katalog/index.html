@@ -62,7 +62,9 @@ const $ = id => document.getElementById(id), book=$('book'),face=$('face'),canva
 const prev=$('prev'),next=$('next'),enlarge=$('enlarge'),dialog=$('zoom-dialog'),sound=$('sound');
 const pages=JSON.parse($('page-data').textContent); pages[0].image=face.getAttribute('src');
 const pictures=pages.map(p=>{const image=new Image();image.decoding='async';image.src=p.image;return image;});
-const dots=pages.map((p,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',`Go to page ${i+1}: ${p.title}`);b.onclick=()=>{if(!loading&&!busy&&!drag&&i!==current)animate(i,true);};$('jump').append(b);return b;});
+const makeDot=(p,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',`Go to page ${i+1}: ${p.title}`);b.onclick=()=>{if(!loading&&!busy&&!drag&&i!==current)animate(i,true);};$('jump').append(b);return b;};
+const dots=pages.map(makeDot);
+let loadTicket=0;
 let current=Math.max(0,Math.min(pages.length-1,Number(location.hash.match(/page=(\d+)/)?.[1]||1)-1));
 let loading=true,busy=false,drag=null,progress=0,tilt=.12,pending=null,W=900,H=1124;
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -109,8 +111,22 @@ function soundUI(){sound.setAttribute('aria-pressed',String(soundOn));$('sound-l
 function rustle(){if(!soundOn||!audio||audio.state!=='running'||!noise)return;const t=audio.currentTime;for(const [delay,freq,duration,level]of [[0,2400,.20,.13],[.08,900,.29,.09]]){const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();src.buffer=noise;filter.type='bandpass';filter.Q.value=.7;filter.frequency.setValueAtTime(freq,t+delay);filter.frequency.exponentialRampToValueAtTime(400,t+delay+duration);gain.gain.setValueAtTime(.0001,t+delay);gain.gain.linearRampToValueAtTime(level,t+delay+.02);gain.gain.exponentialRampToValueAtTime(.0001,t+delay+duration);src.connect(filter).connect(gain).connect(audio.destination);src.start(t+delay);src.stop(t+delay+duration);}}
 if(window.AudioContext||window.webkitAudioContext){sound.hidden=false;sound.onclick=async()=>{soundOn=!soundOn;if(soundOn){try{if(!audio){const AC=window.AudioContext||window.webkitAudioContext;audio=new AC();noise=audio.createBuffer(1,Math.round(audio.sampleRate*.5),audio.sampleRate);const data=noise.getChannelData(0);let low=0;for(let i=0;i<data.length;i++){const r=Math.random()*2-1;low=.8*low+.2*r;data[i]=.6*r+.4*low;}}await audio.resume();soundUI();rustle();}catch{soundOn=false;sound.disabled=true;$('sound-label').textContent='Sound unavailable';return;}}soundUI();};}
 configureCanvas();controls();
-Promise.all(pictures.map(image=>image.decode?image.decode():new Promise((resolve,reject)=>{if(image.complete&&image.naturalWidth)resolve();else{image.onload=resolve;image.onerror=reject;}}))).then(()=>{loading=false;book.dataset.ready='true';book.setAttribute('aria-busy','false');enlarge.hidden=false;$('hint').textContent='Swipe or drag a page. Use Enlarge for comfortable reading.';render();}).catch(()=>{book.dataset.ready='error';book.setAttribute('aria-busy','false');$('load-error').hidden=false;$('hint').textContent='You can still download or open the original PDF.';});
+window.addEventListener('katalog:yayin',async e=>{
+ const {urls,pdfURL,ad}=e.detail||{};if(!Array.isArray(urls)||!urls.length||urls.length>40||!pdfURL)return;const ticket=++loadTicket;
+ try{
+  const nextPictures=urls.map(url=>{const i=new Image();i.src=url;return i;});await Promise.all(nextPictures.map(i=>i.decode()));
+  await new Promise(resolve=>{const idle=()=>busy||drag?setTimeout(idle,100):resolve();idle();});if(ticket!==loadTicket)return;
+  pages.splice(0,pages.length,...urls.map((image,i)=>({title:i===0?'Engineering portfolio':'Page '+(i+1),alt:'Published English catalogue, page '+(i+1),image})));
+  pictures.splice(0,pictures.length,...nextPictures);$('jump').replaceChildren();dots.splice(0,dots.length,...pages.map(makeDot));current=0;loading=false;
+  document.querySelector('.edition').textContent='The English edition · '+pages.length+' pages';
+  for(const a of document.querySelectorAll('a[href="../atalay-keskin-catalogue-en.pdf"]'))a.href=pdfURL;
+  $('download-pdf').download=ad||'atalay-keskin-catalogue-en.pdf';document.querySelector('.reader-foot span').textContent='Published English PDF · Download the same file shown in this book.';book.dataset.edition='panel';book.dataset.ready='true';book.setAttribute('aria-busy','false');enlarge.hidden=false;$('hint').textContent='Swipe or drag a page. Use Enlarge for comfortable reading.';render();
+ }catch{if(ticket===loadTicket){loading=false;render();}}
+});
+const initialTicket=loadTicket;
+Promise.all(pictures.map(image=>image.decode?image.decode():new Promise((resolve,reject)=>{if(image.complete&&image.naturalWidth)resolve();else{image.onload=resolve;image.onerror=reject;}}))).then(()=>{if(initialTicket!==loadTicket)return;loading=false;book.dataset.ready='true';book.setAttribute('aria-busy','false');enlarge.hidden=false;$('hint').textContent='Swipe or drag a page. Use Enlarge for comfortable reading.';render();}).catch(()=>{if(initialTicket!==loadTicket)return;book.dataset.ready='error';book.setAttribute('aria-busy','false');$('load-error').hidden=false;$('hint').textContent='You can still download or open the original PDF.';});
 })();
 </script>
+<script>if(location.protocol!=='file:')import('/katalog-yayin.js?v=panel2').catch(()=>{});</script>
 </body>
 </html>
