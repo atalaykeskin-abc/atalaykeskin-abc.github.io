@@ -45,8 +45,23 @@
   };
 
   const temaDugmesi = () => {
-    const yer = document.getElementById('footer-preferences');
-    if (!yer || document.getElementById('tema-btn')) return;
+    let yer = document.getElementById('footer-preferences');
+    // Panelde saklanan eski Alt bilgi HTML'sinde yeni alan bulunmayabilir.
+    // Özel metin ve bağlantıları silmeden, ayarlardan sonra yeniden oluştur.
+    if (!yer) {
+      const alt = document.querySelector('.footer');
+      if (!alt) return;
+      let satir = alt.querySelector('.foot') || alt.querySelector('.wrap');
+      if (!satir) {
+        satir = Object.assign(document.createElement('div'), { className: 'wrap foot' });
+        alt.append(satir);
+      } else satir.classList.add('foot');
+      yer = Object.assign(document.createElement('div'), { id: 'footer-preferences', className: 'footer-preferences' });
+      yer.setAttribute('role', 'group');
+      yer.setAttribute('aria-label', en ? 'Appearance preferences' : 'Görünüm tercihleri');
+      satir.append(yer);
+    }
+    if (document.getElementById('tema-btn')) return;
     const etiket = Object.assign(document.createElement('span'), { className: 'preferences-label', textContent: en ? 'Appearance' : 'Görünüm' });
     yer.append(etiket);
     for (const [id, ad] of [['yesil', en ? 'Green / petrol palette' : 'Yeşil / petrol paleti'], ['amblem', en ? 'Emblem · purple / gold palette' : 'Amblem · mor / altın paleti']]) {
