@@ -32,6 +32,14 @@
     return lines.join('\n');
   };
   const link = (message) => `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+  const isContactLink = (href) => {
+    try {
+      const u = new URL(href);
+      if (u.protocol !== 'https:') return false;
+      if (u.hostname === 'wa.me') return u.pathname.replace(/^\/+|\/+$/g, '') === phone;
+      return ['api.whatsapp.com', 'web.whatsapp.com'].includes(u.hostname) && u.pathname === '/send' && (u.searchParams.get('phone') || '').replace(/\D/g, '') === phone;
+    } catch { return false; }
+  };
 
   // Arayüz: ana içerik/panel kayıtlarından bağımsız; tekrar çalıştırmak düğmeyi çoğaltmaz.
   const init = () => {
@@ -79,12 +87,25 @@
       launch.setAttribute('aria-haspopup', 'dialog');
       launch.setAttribute('aria-controls', dialog.id);
       launch.setAttribute('aria-expanded', 'false');
-      launch.addEventListener('click', e => {
-        if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button > 0) return;
+      let opener = launch;
+      const openChat = (e, trigger) => {
+        if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button > 0) return;
         e.preventDefault();
+        opener = trigger;
         update();
         if (!dialog.open) dialog.showModal();
         launch.setAttribute('aria-expanded', 'true');
+      };
+      launch.addEventListener('click', e => openChat(e, launch));
+      // Eski panel İletişim HTML'si de aynı kutuyu açar; başka numaralar/bağlantılar korunur.
+      document.querySelectorAll('#iletisim a[href]').forEach(a => {
+        if (!isContactLink(a.href)) return;
+        a.setAttribute('aria-haspopup', 'dialog');
+        a.setAttribute('aria-controls', dialog.id);
+      });
+      document.addEventListener('click', e => {
+        const a = e.target.closest?.('#iletisim a[href]');
+        if (a && isContactLink(a.href)) openChat(e, a);
       });
       root.querySelector('.wa-close').addEventListener('click', () => dialog.close());
       dialog.addEventListener('click', e => {
@@ -97,7 +118,7 @@
         message.value = t.initial;
         root.querySelector('.wa-preview').open = false;
         update();
-        launch.focus({preventScroll: true});
+        (opener.isConnected ? opener : launch).focus({preventScroll: true});
       });
     }
     update();
