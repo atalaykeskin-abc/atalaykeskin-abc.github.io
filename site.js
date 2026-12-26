@@ -133,25 +133,30 @@
       let url;
       try { url = new URL(link.getAttribute('href'), location.href); } catch { return; }
       if (url.origin !== location.origin) return;
-      const cv = ['/cv', '/cv/', '/atalay-keskin-cv-2026.pdf'].includes(url.pathname);
-      const katalog = ['/katalog', '/katalog/', '/katalog/Atalay-Keskin.pdf', '/en/atalay-keskin-catalogue-en.pdf'].includes(url.pathname);
-      const detay = Boolean(link.closest('#hakkimda'));
-      if ((!cv && !(en && katalog)) || (!en && !detay)) return;
-      link.href = en
-        ? (katalog ? '/en/katalog/' : detay ? '/en/atalay-keskin-resume-en.pdf' : '/en/atalay-keskin-cv-en.pdf')
-        : '/atalay-keskin-ozgecmis-tr.pdf';
-      link.type = en && katalog ? 'text/html' : 'application/pdf';
-      link.target = en && katalog ? '_self' : '_blank'; link.rel = 'noopener noreferrer';
-      if (en && katalog) link.removeAttribute('download');
+      const cv = ['/cv', '/cv/', '/atalay-keskin-cv-2026.pdf', '/atalay-keskin-cv-tr.pdf', '/en/atalay-keskin-cv-en.pdf'].includes(url.pathname);
+      const detayPDF = ['/atalay-keskin-ozgecmis-tr.pdf', '/en/atalay-keskin-resume-en.pdf'].includes(url.pathname);
+      const katalog = ['/katalog', '/katalog/', '/en/katalog', '/en/katalog/', '/katalog/Atalay-Keskin.pdf', '/en/atalay-keskin-catalogue-en.pdf'].includes(url.pathname);
+      if (!cv && !detayPDF && !katalog) return;
+      const detay = detayPDF || (cv && Boolean(link.closest('#hakkimda')));
+      link.href = katalog ? (en ? '/en/katalog/' : '/katalog/')
+        : detay ? (en ? '/en/atalay-keskin-resume-en.pdf' : '/atalay-keskin-ozgecmis-tr.pdf')
+        : en ? '/en/atalay-keskin-cv-en.pdf' : '/cv/';
+      link.type = katalog || (!en && !detay) ? 'text/html' : 'application/pdf';
+      link.target = katalog ? '_self' : '_blank'; link.rel = 'noopener noreferrer';
+      if (katalog) link.removeAttribute('download');
       const eski = link.textContent.trim();
       if (en && ['CV (Turkish PDF) ↗', 'CV (Turkish PDF)', 'Özgeçmiş ↗'].includes(eski)) link.textContent = 'CV (PDF) ↗';
       if (en && ['Detailed CV (Turkish)', 'Detailed CV', 'Ayrıntılı Özgeçmiş'].includes(eski)) link.textContent = 'Detailed résumé (PDF)';
       if (en && ['Catalogue (Turkish) ↗', 'Catalogue (PDF) ↗', 'Kataloğu inceleyin ↗'].includes(eski)) link.textContent = 'Catalogue ↗';
     });
     if(document.querySelector('img[data-medya]'))import('/medya.js?v=panel2').then(m=>m.resimleriUygula()).catch(()=>{});
-    import('/belge-yayin.js?v=panel2').then(m=>m.belgeBaglantilariniKur()).catch(()=>{});
+    import('/belge-yayin.js?v=20261226-quality4').then(m=>m.belgeBaglantilariniKur()).catch(()=>{});
     if (a.baslik) document.title = a.baslik;
     if (a.aciklama) document.querySelector('meta[name=description]')?.setAttribute('content', a.aciklama);
+    // Tarayıcıda panel başlığı/açıklaması ile paylaşım metinleri aynı kaynaktan gelir.
+    for (const key of ['og:title', 'twitter:title']) document.querySelector(`meta[property="${key}"],meta[name="${key}"]`)?.setAttribute('content', document.title);
+    const aciklama = document.querySelector('meta[name=description]')?.content;
+    if (aciklama) for (const key of ['og:description', 'twitter:description']) document.querySelector(`meta[property="${key}"],meta[name="${key}"]`)?.setAttribute('content', aciklama);
     if (a.renk1) document.documentElement.style.setProperty('--pink', a.renk1);
     menuIzle();
   };

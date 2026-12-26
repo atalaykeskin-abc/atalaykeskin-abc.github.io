@@ -1,5 +1,5 @@
 import { bilgiAl } from '/yayin.js?v=panel2';
-import { BELGELER } from '/belge-tanimlari.js?v=panel2';
+import { BELGELER } from '/belge-tanimlari.js?v=20261226-quality4';
 // Sadece bilinen varsayılan PDF bağlantılarını değiştirir. Özel URL'ler korunur.
 export async function belgeBaglantilariniKur(){
   const adaylar=BELGELER.filter(x=>!x.gorunum);
