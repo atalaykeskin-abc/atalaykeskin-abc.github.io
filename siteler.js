@@ -4,21 +4,28 @@ import { doc, getDoc, setDoc } from 'https://www.gstatic.com/firebasejs/13.5.1/f
 
 const yap = (tag, props = {}, ...alt) => { const e = Object.assign(document.createElement(tag), props); e.append(...alt); return e; };
 const dugme = (ad, onclick, cls = 'btn-secondary') => yap('button', { type: 'button', className: 'btn ' + cls, textContent: ad, onclick });
-let basladi;
+let basladi,temizlik=()=>{};
+export function sitelerTemizle(){temizlik();basladi=false;}
 
-export async function sitelerBaslat(auth) {
-  if (basladi) return;
+export async function sitelerBaslat(auth,gecerli=()=>false) {
+  if (!gecerli()||basladi) return;
   basladi = true;
   const kok = document.getElementById('sitelerim');
   const ayar = doc(dbAl(), 'yayin', 'siteler_api');
-  let api = '', sayfa = 1, duzenlenen = null, sira = 0, bekle, secili = null;
+  let api = '', sayfa = 1, duzenlenen = null, sira = 0, bekle, secili = null, active=true;
+  const current=()=>active&&gecerli();
+  temizlik=()=>{active=false;sira++;clearTimeout(bekle);kok.replaceChildren();};
 
   const mesaj = yap('div', { className: 'msg' });
-  const hata = e => { mesaj.className = 'msg err'; mesaj.textContent = e.message || e.code; };
+  const hata = e => { if(!current())return;mesaj.className = 'msg err'; mesaj.textContent = e.message || e.code; };
   const istek = async (yol, secenek = {}) => {
+    if(!current())throw new Error('Oturum değişti.');
     if (!api) throw new Error('Önce Worker adresini kaydedin.');
-    const r = await fetch(api + yol, { ...secenek, headers: { Authorization: 'Bearer ' + await auth.currentUser.getIdToken(), 'Content-Type': 'application/json' } });
+    const user=auth.currentUser,token=await user.getIdToken();
+    if(!current()||auth.currentUser!==user)throw new Error('Oturum değişti.');
+    const r = await fetch(api + yol, { ...secenek, headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' } });
     const v = await r.json().catch(() => ({}));
+    if(!current())throw new Error('Oturum değişti.');
     if (!r.ok) throw new Error(v.hata || 'Hata ' + r.status);
     return v;
   };
@@ -55,7 +62,7 @@ export async function sitelerBaslat(auth) {
       const soru = new URLSearchParams({ sayfa, q: ara.value.trim() });
       if (secili !== null) soru.set('kategori', secili);
       const v = await istek('/?' + soru);
-      if (no !== sira) return; // eski aramanın cevabı
+      if (no !== sira||!current()) return; // eski aramanın cevabı
       const son = Math.max(1, Math.ceil(v.toplam / v.boy));
       if (sayfa > son) { sayfa = son; return listele(); }
       // Seçili kategoride kayıt kalmadıysa tümüne dön
@@ -94,6 +101,7 @@ export async function sitelerBaslat(auth) {
       try {
         api = adres.value.trim().replace(/\/+$/, '');
         if (!api.startsWith('https://')) throw new Error('Adres https:// ile başlamalı.');
+        if(!current())return;
         await setDoc(ayar, { url: api });
         baglanti.open = false; await listele();
       } catch (e) { hata(e); }
@@ -137,6 +145,7 @@ export async function sitelerBaslat(auth) {
     sayfalar);
 
   try { api = (await getDoc(ayar)).data()?.url || ''; } catch (e) { hata(e); }
+  if(!current())return;
   adres.value = api;
   if (api) listele(); else baglanti.open = true;
 }

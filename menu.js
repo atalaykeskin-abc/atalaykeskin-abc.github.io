@@ -5,7 +5,7 @@ const close=document.createElement('button');close.type='button';close.className
 const overlay=document.createElement('button');overlay.type='button';overlay.className='menu-overlay';overlay.id='menu-overlay';overlay.tabIndex=-1;overlay.hidden=true;document.body.append(overlay);
 let ouvert=false,lastFocus=null;
 const en=()=>document.documentElement.lang==='en';
-function labels(){button.setAttribute('aria-label',en()?(ouvert?'Close navigation':'Open navigation'):(ouvert?'Menüyü kapat':'Menüyü aç'));button.title=button.getAttribute('aria-label');button.textContent=ouvert?'×':'☰';close.setAttribute('aria-label',en()?'Close navigation':'Menüyü kapat');overlay.setAttribute('aria-label',close.getAttribute('aria-label'));temaLabel();}
+function labels(){button.setAttribute('aria-label',en()?(ouvert?'Close navigation':'Open navigation'):(ouvert?'Menüyü kapat':'Menüyü aç'));button.title=button.getAttribute('aria-label');button.textContent=ouvert?'×':'☰';close.setAttribute('aria-label',en()?'Close navigation':'Menüyü kapat');overlay.setAttribute('aria-label',close.getAttribute('aria-label'));window.PanelAppearance?.update();}
 const tercih=()=>{try{return localStorage.getItem('menu')!=='kapali';}catch{return true;}};
 function ayarla(on,focus=false){
   ouvert=on;document.body.classList.toggle('menu-kapali',!on);button.setAttribute('aria-expanded',String(on));overlay.hidden=!(dar.matches&&on&&!root.hidden);document.body.classList.toggle('menu-ouvert',dar.matches&&on&&!root.hidden);
@@ -23,8 +23,4 @@ document.addEventListener('keydown',e=>{
 });
 dar.addEventListener('change',()=>ayarla(!dar.matches&&tercih()));
 new MutationObserver(()=>{button.hidden=root.hidden;if(root.hidden)ayarla(false);else ayarla(!dar.matches&&tercih());}).observe(root,{attributes:true,attributeFilter:['hidden']});
-const theme=document.getElementById('panel-theme');
-function temaLabel(){const dark=document.documentElement.dataset.panelTheme==='dark';theme.setAttribute('role','switch');theme.setAttribute('aria-checked',String(dark));theme.setAttribute('aria-label',en()?(dark?'Use light theme':'Use dark theme'):(dark?'Açık temaya geç':'Koyu temaya geç'));theme.title=theme.getAttribute('aria-label');theme.textContent=dark?'☀':'☾';}
-let current=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';try{current=localStorage.getItem('at-panel-theme')||current;}catch{}document.documentElement.dataset.panelTheme=current==='dark'?'dark':'light';
-theme.onclick=()=>{const next=document.documentElement.dataset.panelTheme==='dark'?'light':'dark';document.documentElement.dataset.panelTheme=next;try{localStorage.setItem('at-panel-theme',next);}catch{}temaLabel();};
 document.addEventListener('panel:language',labels);ayarla(!dar.matches&&tercih());

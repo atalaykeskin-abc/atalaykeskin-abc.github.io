@@ -1,10 +1,15 @@
 // Panelden kaydedilen içerik ve ayarlar (yayin/site). Önbellek anında uygulanır.
 (() => {
+  const runtime = window.PortfolioRuntime;
+  if (!runtime) { window.siteUygula = () => {}; return; }
+  const init = scope => {
+  // THEME-BOOT
   let ham = '{}';
   try { ham = localStorage.getItem('site') || '{}'; } catch {}
   let v = {};
   try { v = JSON.parse(ham); } catch {}
-  const en = document.documentElement.lang === 'en';
+  if (!v || typeof v !== 'object' || Array.isArray(v)) v = {};
+  const en = scope.context.language === 'en';
   const icerik = en ? (v.diller?.en || {}) : v;
   const a = { ...(v.ayar || {}) };
   // Tema/logo ortak; metin, menü etiketleri ve SEO her dilde ayrıdır.
@@ -35,7 +40,15 @@
     return oto;
   };
   tema();
-  setInterval(tema, 60000);
+  scope.every(tema, 60000);
+  // THEME-END
+
+  // Only confirmed public publications are cached by the editor/migration tool.
+  // Reload instead of applying a second account's/editor's DOM in place.
+  scope.on(window, 'storage', event => {
+    if (event.key !== 'site' || !event.newValue || event.newValue === ham) return;
+    try { const value = JSON.parse(event.newValue); if (value && typeof value === 'object' && !Array.isArray(value)) location.reload(); } catch {}
+  });
 
   const temizle = kok => {
     kok.querySelectorAll('script,iframe,object,embed').forEach(e => e.remove());
@@ -64,16 +77,18 @@
     if (document.getElementById('tema-btn')) return;
     const etiket = Object.assign(document.createElement('span'), { className: 'preferences-label', textContent: en ? 'Appearance' : 'Görünüm' });
     yer.append(etiket);
+    scope.defer(() => etiket.remove());
     for (const [id, ad] of [['yesil', en ? 'Green / petrol palette' : 'Yeşil / petrol paleti'], ['amblem', en ? 'Emblem · purple / gold palette' : 'Amblem · mor / altın paleti']]) {
       const p = Object.assign(document.createElement('button'), { type: 'button', className: 'palette-swatch', title: ad });
       p.dataset.visitorPalette = id;
       p.setAttribute('aria-label', ad);
-      p.onclick = () => {
+      scope.on(p, 'click', () => {
         paletSecimi = id;
         try { localStorage.setItem('palet', id); } catch {}
         paletUygula(); tema();
-      };
+      });
       yer.append(p);
+      scope.defer(() => p.remove());
     }
     paletUygula();
     const b = Object.assign(document.createElement('button'), { id: 'tema-btn', type: 'button' });
@@ -82,13 +97,14 @@
     b.title = en ? 'Switch light / dark theme' : 'Açık / koyu tema değiştir';
     b.innerHTML = '<svg class="gunes" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1.5v3M12 19.500v3M1.5 12h3M19.500 12h3M4.6 4.6l2.100 2.100M17.300 17.300l2.100 2.100M4.6 19.400l2.100-2.100M17.300 6.700l2.100-2.100"/></svg>' +
       '<svg class="ay" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3a9.500 9.500 0 1 0 10 12.500A8 8 0 0 1 11 3z"/><path d="m18 3 1.200 2.600 2.800.4-2 2 .5 2.800L18 9.500l-2.500 1.300.5-2.800-2-2 2.800-.4z"/></svg><span></span>';
-    b.onclick = () => {
+    scope.on(b, 'click', () => {
       const yeni = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
       secim = { tema: yeni, oto: tema(), zaman: Date.now() };
       try { localStorage.setItem('tema', JSON.stringify(secim)); } catch {}
       tema();
-    };
+    });
     yer.append(b);
+    scope.defer(() => b.remove());
     tema();
   };
 
@@ -107,16 +123,19 @@
         aktif = linkler.filter(l => !l.hidden).pop();
       linkler.forEach(l => l === aktif ? l.setAttribute('aria-current', 'true') : l.removeAttribute('aria-current'));
     };
-    addEventListener('scroll', () => {
+    scope.on(window, 'scroll', () => {
       if (son) return;
-      son = requestAnimationFrame(() => { son = 0; sec(); });
+      son = scope.frame(() => { son = 0; sec(); });
     }, { passive: true });
-    addEventListener('resize', sec);
-    addEventListener('load', sec);
+    scope.on(window, 'resize', sec);
+    scope.on(window, 'load', sec);
     sec();
   };
 
-  window.siteUygula = () => {
+  let applied = false;
+  const apply = () => {
+    if (!scope.active || applied) return;
+    applied = true;
     // Eski panelin iletişim HTML'si değişse de erişim kontrolleri kaybolmasın.
     const erisim = document.getElementById('contact-access');
     for (const e of icerik.ek || []) {
@@ -124,11 +143,13 @@
       if (/^\s*javascript:/i.test(href)) continue;
       const l = Object.assign(document.createElement('a'), { href, textContent: e.ad });
       document.getElementById('nav')?.append(l);
+      scope.defer(() => l.remove());
       if (e.href) continue;
       const s = Object.assign(document.createElement('section'), { id: e.id, className: 'skills section' });
       s.innerHTML = '<div class="wrap"><div class="section-head"><div class="eyebrow"></div><h2 class="display"></h2></div></div>';
       s.querySelector('.eyebrow').textContent = s.querySelector('h2').textContent = e.ad;
       document.querySelector('main')?.append(s);
+      scope.defer(() => s.remove());
     }
     for (const [id, html] of Object.entries(icerik.html || {})) {
       const el = document.getElementById(id) || document.querySelector(id);
@@ -144,8 +165,12 @@
     }
     temaDugmesi();
     for (const id of a.gizli || []) {
-      document.getElementById(id)?.setAttribute('hidden', '');
-      document.querySelector(`#nav a[href="#${id}"]`)?.setAttribute('hidden', '');
+      for (const node of [document.getElementById(id), document.querySelector(`#nav a[href="#${id}"]`)]) {
+        if (!node) continue;
+        const hidden = node.hidden;
+        node.hidden = true;
+        scope.defer(() => { node.hidden = hidden; });
+      }
     }
     for (const [href, ad] of Object.entries(a.menu || {})) {
       const l = document.querySelector(`#nav a[href="${href}"]`);
@@ -163,6 +188,7 @@
       const i = Object.assign(document.createElement('img'), { src, className: sinif, alt: sinif === 'amblem' ? '' : (en ? 'Keskin Tekno — Mechanical Engineer emblem' : 'Keskin Tekno amblemi') });
       const key=sinif==='amblem'?'amblemMedya':'gorselMedya';if(a[key])i.dataset.medya=a[key];
       onde ? kap.prepend(i) : kap.append(i);
+      scope.defer(() => i.remove());
     };
     resim(marka, a.amblem ?? '/amblem.png', 'amblem', true);
     resim(document.getElementById('iletisim'), a.gorsel ?? '/amblem-buyuk.webp', 'amblem-buyuk');
@@ -196,8 +222,8 @@
       if (en && ['Detailed CV (Turkish)', 'Detailed CV', 'Ayrıntılı Özgeçmiş'].includes(eski)) link.textContent = 'Detailed résumé (PDF)';
       if (en && ['Catalogue (Turkish) ↗', 'Catalogue (PDF) ↗', 'Kataloğu inceleyin ↗'].includes(eski)) link.textContent = 'Catalogue ↗';
     });
-    if(document.querySelector('img[data-medya]'))import('/medya.js?v=panel2').then(m=>m.resimleriUygula()).catch(()=>{});
-    import('/belge-yayin.js?v=20261226-quality4').then(m=>m.belgeBaglantilariniKur()).catch(()=>{});
+    if(document.querySelector('img[data-medya]'))import('/medya.js?v=20261226-h02').then(m=>{if(scope.active)scope.defer(m.resimleriUygula());}).catch(()=>{});
+    import('/belge-yayin.js?v=20261226-h02').then(m=>{if(scope.active)return m.belgeBaglantilariniKur(()=>scope.active);}).catch(()=>{});
     if (a.baslik) document.title = a.baslik;
     if (a.aciklama) document.querySelector('meta[name=description]')?.setAttribute('content', a.aciklama);
     // Tarayıcıda panel başlığı/açıklaması ile paylaşım metinleri aynı kaynaktan gelir.
@@ -209,10 +235,16 @@
   };
 
   // Güncel sürüm değiştiyse önbelleğe yazıp sayfayı bir kez yeniler
-  import('/yayin.js').then(async y => {
-    const yeni = (await y.bilgiAl('site'))?.json || '{}';
+  runtime.service('public-publication', () => import('/yayin.js').then(y => y.bilgiAl('site'))).then(kayit => {
+    if (!scope.active) return;
+    const yeni = kayit?.json || '{}';
     if (yeni === ham) return;
     try { localStorage.setItem('site', yeni); location.reload(); }
     catch (e) { console.warn('Site cache unavailable:', e); }
-  }).catch(e => console.warn('site:', e));
+  }).catch(e => { if (scope.active) console.warn('site:', e); });
+  return {apply};
+  };
+  runtime.define('site', init);
+  window.siteUygula = () => runtime.mount('site')?.apply();
+  runtime.mount('site'); // Tema ilk boyamadan önce; DOM uygulaması alttaki siteUygula() çağrısında.
 })();

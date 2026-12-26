@@ -7,7 +7,7 @@ const BOLUM = { top: 'Ana bölüm', hakkimda: 'Hakkımda', uzmanlik: 'Uzmanlık'
 const OGE = '.ek,.grid>article,.tile,.project,.step,.badge,.about-copy>p,.actions>a,#iletisim a.btn';
 const $ = id => document.getElementById(id);
 const yap = (tag, props = {}, ...alt) => { const e = Object.assign(document.createElement(tag), props); e.append(...alt); return e; };
-let veri, kaynak, aktif, tumVeri, kayitHam = null, dil = 'tr';
+let veri, kaynak, aktif, tumVeri, kayitHam = null, dil = 'tr', owner = () => false, inputHandler = null;
 const kaynaklar = {};
 const BOS_RESIM = 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22400%22 height=%22200%22%3E%3Crect width=%22100%25%22 height=%22100%25%22 fill=%22%23999%22/%3E%3C/svg%3E';
 // [hedef kap, kap yoksa oluşturulacak sınıf, HTML]
@@ -39,7 +39,7 @@ const alan = (ad, deger, degis, tip = 'text') => {
   i.oninput = () => degis(i.value);
   return yap('label', {}, ad, i);
 };
-const dugme = (ad, is, cls = 'btn-secondary') => yap('button', { type: 'button', className: 'btn ' + cls, textContent: ad, onclick: is });
+const dugme = (ad, is, cls = 'btn-secondary') => { const valid=owner; return yap('button', { type: 'button', className: 'btn ' + cls, textContent: ad, onclick: event => { if(valid())return is(event); } }); };
 
 function resimYukle(img, ciz) {
   const sec=yap('input',{type:'file',accept:'image/png,image/jpeg,image/webp',onchange:async e=>{
@@ -233,6 +233,7 @@ function kirli(){degisiklik=true;const e=$('editor-durum');if(e)e.textContent='Y
 addEventListener('beforeunload',e=>{if(degisiklik){e.preventDefault();e.returnValue='';}});
 function yedekIndir(){const u=URL.createObjectURL(new Blob([JSON.stringify(tumVeri,null,2)],{type:'application/json'}));yap('a',{href:u,download:'site-icerik-yedegi-'+new Date().toISOString().slice(0,10)+'.json'}).click();setTimeout(()=>URL.revokeObjectURL(u),1000);}
 async function onizle(){
+  const valid=owner;if(!valid())return;
   const d=kaynak.cloneNode(true);d.head.prepend(yap('base',{href:location.origin+'/'}));
   for(const e of veri.ek){if(e.href)continue;const s=d.createElement('section');s.id=e.id;s.innerHTML='<div class="wrap"></div>';d.querySelector('main').append(s);}
   for(const [id,html] of Object.entries(veri.html)){const n=d.getElementById(id);if(n)n.innerHTML=html;}
@@ -247,39 +248,49 @@ async function onizle(){
     if(a[key]==='')continue;const img=yap('img',{src:a[key]||src,className:cls,alt:''});if(a[key+'Medya'])img.dataset.medya=a[key+'Medya'];const n=d.querySelector(cap);if(key==='amblem')n?.prepend(img);else n?.append(img);
   }
   for(const img of d.querySelectorAll('img[data-medya]'))try{img.src=await medyaURL(img.dataset.medya);}catch{}
+  if(!valid())return;
   d.head.append(yap('style',{textContent:'.reveal{opacity:1!important;transform:none!important}body{overflow-x:hidden}'}));
   const dialog=yap('dialog',{className:'editor-preview'}),frame=yap('iframe',{title:(dil==='en'?'English':'Türkçe')+' taslak önizlemesi'});frame.setAttribute('sandbox','');frame.srcdoc='<!doctype html>'+d.documentElement.outerHTML;
   dialog.append(yap('div',{className:'dialog-head'},yap('strong',{textContent:'Yayınlanmamış '+(dil==='en'?'English':'Türkçe')+' taslak'}),dugme('Kapat',()=>dialog.close())),yap('p',{className:'muted',textContent:'Görsel önizleme; giriş ve dinamik araçlar çalıştırılmaz.'}),frame);document.body.append(dialog);dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();dialog.close();}});dialog.showModal();
 }
 async function kaydet() {
-  const m = $('m-site'),b=$('p-kaydet');if(b.disabled)return;b.disabled=true;
+  const valid=owner,m = $('m-site'),b=$('p-kaydet');if(!valid()||b.disabled)return;b.disabled=true;
   try {
     const json = JSON.stringify(tumVeri);
     if (new Blob([json]).size > 900000) throw new Error('İçerik çok büyük; yüklenen resimleri azaltın.');
     m.className = 'msg'; m.textContent = 'Kaydediliyor…';
     const ref = doc(dbAl(), 'yayin', 'site');
     await runTransaction(dbAl(), async tx => {
+      if(!valid())throw new Error('Oturum değişti; yayın durduruldu.');
       const current = await tx.get(ref);
+      if(!valid())throw new Error('Oturum değişti; yayın durduruldu.');
       const actual = current.exists() ? (current.data().json ?? null) : null;
       if (actual !== kayitHam) throw new Error('Panel kaydı başka bir sekmede değişmiş. Yeni değişikliklerin üzerine yazılmadı; metninizi kopyalayıp sayfayı yenileyin.');
       current.exists() ? tx.update(ref, { json }) : tx.set(ref, { json });
     });
+    if(!valid())return;
     kayitHam = json;
+    try{localStorage.setItem('site',json);}catch{}
     const ayni=JSON.stringify(tumVeri)===json;degisiklik=!ayni;m.textContent=ayni?'Türkçe ve İngilizce içerikler birlikte yayınlandı.':'Tıklama anındaki taslak yayınlandı. Bu sırada yaptığınız yeni değişiklikler henüz yayınlanmadı.';$('editor-durum').textContent=ayni?'Son değişiklikler yayında':'Yayınlanmamış yeni değişiklikler var';
-  } catch (e) { m.className = 'msg err'; m.textContent = e.message || e.code; }
-  finally{b.disabled=false;}
+  } catch (e) { if(valid()){m.className = 'msg err'; m.textContent = e.message || e.code;} }
+  finally{if(valid())b.disabled=false;}
 }
 
-export async function editorBaslat() {
-  if (aktif) return;
+export function editorTemizle(){
+  owner=()=>false;aktif=false;degisiklik=false;veri=kaynak=tumVeri=null;kayitHam=null;
+  const root=$('site-yonetimi');if(inputHandler){root.removeEventListener('input',inputHandler);root.removeEventListener('change',inputHandler);}inputHandler=null;root.replaceChildren();
+}
+export async function editorBaslat(gecerli=()=>false) {
+  if(!gecerli()||(aktif&&owner===gecerli))return;
+  editorTemizle();owner=gecerli;const valid=gecerli;
   aktif = true;
   const kok = $('site-yonetimi');
-  kok.addEventListener('input',e=>{if(e.target.id!=='editor-language')kirli();});
-  kok.addEventListener('change',e=>{if(e.target.id!=='editor-language')kirli();});
+  inputHandler=e=>{if(valid()&&e.target.id!=='editor-language')kirli();};
+  kok.addEventListener('input',inputHandler);kok.addEventListener('change',inputHandler);
   const icerik = yap('div', { id: 'p-icerik' });
   const yayinDugmesi=Object.assign(dugme('Her iki dili yayınla',kaydet,'btn-primary'),{id:'p-kaydet'});
   const yedek=yap('input',{type:'file',accept:'application/json,.json',hidden:true,id:'editor-yedek'});
-  yedek.onchange=async()=>{try{const f=yedek.files[0];if(!f)return;if(f.size>900000)throw new Error('Yedek en fazla 900 KB olabilir.');const v=JSON.parse(await f.text());if(!v.html||!v.ayar||!Array.isArray(v.ek)||Array.isArray(v.html)||typeof v.html!=='object'||typeof v.ayar!=='object')throw new Error('Geçerli bir site içerik yedeği değil.');if(!confirm('Türkçe ve İngilizce taslaklar bu yedekle değişsin mi? Yayınlamak için ayrıca yayınla düğmesine basmanız gerekir.'))return;tumVeri=v;$('editor-language').onchange();kirli();}catch(e){alert(e.message);}finally{yedek.value='';}};
+  yedek.onchange=async()=>{try{if(!valid())return;const f=yedek.files[0];if(!f)return;if(f.size>900000)throw new Error('Yedek en fazla 900 KB olabilir.');const v=JSON.parse(await f.text());if(!valid())return;if(!v.html||!v.ayar||!Array.isArray(v.ek)||Array.isArray(v.html)||typeof v.html!=='object'||typeof v.ayar!=='object')throw new Error('Geçerli bir site içerik yedeği değil.');if(!confirm('Türkçe ve İngilizce taslaklar bu yedekle değişsin mi? Yayınlamak için ayrıca yayınla düğmesine basmanız gerekir.'))return;tumVeri=v;$('editor-language').onchange();kirli();}catch(e){if(valid())alert(e.message);}finally{yedek.value='';}};
   const alt = yap('div', {className:'editor-save'},
     yap('div', { className: 'form-row' },yayinDugmesi,dugme('Taslağı önizle',onizle),dugme('İçerik yedeğini indir',yedekIndir),dugme('Yedeği içe aktar',()=>yedek.click()),yedek),
     yap('p',{id:'editor-durum',className:'muted',textContent:'Değişiklikler yayınla düğmesine basılana kadar taslaktır.'}),yap('div', { id: 'm-site', className: 'msg',role:'status' }));
@@ -299,6 +310,7 @@ export async function editorBaslat() {
       fetch('/en/index.html', { cache: 'no-store' }).then(r => r.ok ? r.text() : null).catch(() => null),
       bilgiAl('site')
     ]);
+    if(!valid())return;
     kaynaklar.tr = new DOMParser().parseFromString(html, 'text/html');
     if (english) kaynaklar.en = new DOMParser().parseFromString(english, 'text/html');
     kayitHam = kayit?.json ?? null;
@@ -335,7 +347,7 @@ export async function editorBaslat() {
     };
     dilSec.onchange = renderLanguage;
     renderLanguage();alt.querySelectorAll('button').forEach(b=>b.disabled=false);
-  } catch (e) { icerik.textContent = 'İçerik okunamadı: ' + (e.code || e.message); }
+  } catch (e) { if(valid()){aktif=false;icerik.textContent = 'İçerik okunamadı: ' + (e.code || e.message);} }
 }
 export function editorDiliSec(value){const s=$('editor-language');if(s&&[...s.options].some(o=>o.value===value&&!o.disabled)){s.value=value;s.onchange();}}
 export function editorTemaSec(){editorDiliSec('tr');[...document.querySelectorAll('#site-yonetimi .tab')].find(b=>b.textContent==='Genel ayarlar')?.click();}

@@ -42,9 +42,9 @@
   };
 
   // Arayüz: ana içerik/panel kayıtlarından bağımsız; tekrar çalıştırmak düğmeyi çoğaltmaz.
-  const init = () => {
+  const init = scope => {
     if (document.getElementById('whatsapp-widget')) return;
-    const lang = document.documentElement.lang === 'en' ? 'en' : 'tr', t = copy[lang];
+    const lang = scope.context.language, t = copy[lang];
     const root = document.createElement('div');
     root.id = 'whatsapp-widget';
     // Yalnız sabit yerelleştirme metinleri HTML'e alınır; ziyaretçi girdileri asla innerHTML'e yazılmaz.
@@ -67,6 +67,11 @@
     const launch = root.querySelector('.wa-launch'), dialog = root.querySelector('dialog');
     const form = root.querySelector('form'), name = root.querySelector('#wa-name'), tel = root.querySelector('#wa-phone');
     const message = root.querySelector('#wa-message'), send = root.querySelector('.wa-send'), preview = root.querySelector('#wa-preview-text');
+    scope.defer(() => {
+      if (dialog.open) dialog.close();
+      form.reset(); name.value = ''; tel.value = ''; message.value = ''; preview.textContent = '';
+      root.remove(); document.documentElement.classList.remove('whatsapp-ready');
+    });
     message.value = t.initial;
     launch.href = link(t.initial); // showModal yoksa doğrudan WhatsApp bağlantısı çalışır.
     const update = () => {
@@ -76,13 +81,13 @@
       preview.textContent = text;
       send.href = link(text);
     };
-    form.addEventListener('input', update);
-    form.addEventListener('change', update);
-    send.addEventListener('click', e => {
+    scope.on(form, 'input', update);
+    scope.on(form, 'change', update);
+    scope.on(send, 'click', e => {
       update(); // Tarayıcı otomatik doldurmayı olay üretmeden yaptıysa da son değerleri al.
       if (!form.reportValidity()) e.preventDefault();
     });
-    form.addEventListener('submit', e => { e.preventDefault(); send.click(); });
+    scope.on(form, 'submit', e => { e.preventDefault(); send.click(); });
     if (typeof dialog.showModal === 'function') {
       launch.setAttribute('aria-haspopup', 'dialog');
       launch.setAttribute('aria-controls', dialog.id);
@@ -96,23 +101,28 @@
         if (!dialog.open) dialog.showModal();
         launch.setAttribute('aria-expanded', 'true');
       };
-      launch.addEventListener('click', e => openChat(e, launch));
+      scope.on(launch, 'click', e => openChat(e, launch));
       // Eski panel İletişim HTML'si de aynı kutuyu açar; başka numaralar/bağlantılar korunur.
       document.querySelectorAll('#iletisim a[href]').forEach(a => {
         if (!isContactLink(a.href)) return;
+        const popup = a.getAttribute('aria-haspopup'), controls = a.getAttribute('aria-controls');
         a.setAttribute('aria-haspopup', 'dialog');
         a.setAttribute('aria-controls', dialog.id);
+        scope.defer(() => {
+          popup === null ? a.removeAttribute('aria-haspopup') : a.setAttribute('aria-haspopup', popup);
+          controls === null ? a.removeAttribute('aria-controls') : a.setAttribute('aria-controls', controls);
+        });
       });
-      document.addEventListener('click', e => {
+      scope.on(document, 'click', e => {
         const a = e.target.closest?.('#iletisim a[href]');
         if (a && isContactLink(a.href)) openChat(e, a);
       });
-      root.querySelector('.wa-close').addEventListener('click', () => dialog.close());
-      dialog.addEventListener('click', e => {
+      scope.on(root.querySelector('.wa-close'), 'click', () => dialog.close());
+      scope.on(dialog, 'click', e => {
         const r = dialog.getBoundingClientRect();
         if (e.target === dialog && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) dialog.close();
       });
-      dialog.addEventListener('close', () => {
+      scope.on(dialog, 'close', () => {
         launch.setAttribute('aria-expanded', 'false');
         form.reset();
         message.value = t.initial;
@@ -123,6 +133,10 @@
     }
     update();
   };
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, {once: true});
-  else init();
+  const runtime = window.PortfolioRuntime;
+  if (!runtime) return;
+  runtime.define('whatsapp', init);
+  const start = () => runtime.mount('whatsapp');
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once: true});
+  else start();
 })();

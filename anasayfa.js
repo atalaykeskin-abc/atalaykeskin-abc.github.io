@@ -1,7 +1,12 @@
 // Türkçe ve İngilizce ana sayfalarda ortak, dil duyarlı arayüz.
 (() => {
   'use strict';
-  const en = document.documentElement.lang === 'en';
+  const runtime = window.PortfolioRuntime;
+  if (!runtime) return;
+  const init = scope => {
+  document.documentElement.classList.add('portfolio-ui-ready');
+  scope.defer(() => document.documentElement.classList.remove('portfolio-ui-ready', 'motion-ready'));
+  const en = scope.context.language === 'en';
   const words = en
     ? { open: 'Open menu', close: 'Close menu', count: n => `${n} ${n === 1 ? 'item' : 'items'} shown.` }
     : { open: 'Menüyü aç', close: 'Menüyü kapat', count: n => `${n} çalışma gösteriliyor.` };
@@ -12,17 +17,18 @@
     nav.classList.remove('open'); menu.setAttribute('aria-expanded', 'false');
     menu.textContent = '☰'; menu.setAttribute('aria-label', words.open);
   };
-  menu.addEventListener('click', () => {
+  scope.on(menu, 'click', () => {
     const opened = nav.classList.toggle('open');
     menu.setAttribute('aria-expanded', String(opened));
     menu.textContent = opened ? '✕' : '☰';
     menu.setAttribute('aria-label', opened ? words.close : words.open);
   });
-  nav.querySelectorAll('a').forEach(a => a.addEventListener('click', close));
-  document.addEventListener('keydown', e => {
+  nav.querySelectorAll('a').forEach(a => scope.on(a, 'click', close));
+  scope.on(document, 'keydown', e => {
     if (e.key === 'Escape' && nav.classList.contains('open')) { close(); menu.focus(); }
   });
-  matchMedia('(min-width:1221px)').addEventListener('change', e => { if (e.matches) close(); });
+  scope.on(matchMedia('(min-width:1221px)'), 'change', e => { if (e.matches) close(); });
+  scope.defer(close);
   // #top görünürken yalnız amblem; giriş bölümü menünün altından çıktığında tam marka.
   // Brand içeriği silinmez: panelden gelen marka metni ve mevcut logo aynen korunur.
   const bar = document.getElementById('site-header'), hero = document.getElementById('top');
@@ -50,27 +56,28 @@
     };
     const queueBrand = () => {
       if (queued) return;
-      queued = true; requestAnimationFrame(syncBrand);
+      queued = true; scope.frame(syncBrand);
     };
     const remeasureBrand = () => { measureHeight = true; queueBrand(); };
-    addEventListener('scroll', queueBrand, { passive: true });
-    addEventListener('resize', remeasureBrand);
-    addEventListener('load', remeasureBrand);
-    addEventListener('pageshow', remeasureBrand);
+    scope.on(window, 'scroll', queueBrand, { passive: true });
+    scope.on(window, 'resize', remeasureBrand);
+    scope.on(window, 'load', remeasureBrand);
+    scope.on(window, 'pageshow', remeasureBrand);
+    scope.defer(() => { bar.dataset.heroMode = 'full'; });
     if ('ResizeObserver' in window) {
-      const observer = new ResizeObserver(remeasureBrand);
+      const observer = scope.observe(new ResizeObserver(remeasureBrand));
       observer.observe(hero); observer.observe(bar);
     }
     const logo = brand?.querySelector('img.amblem');
-    logo?.addEventListener('load', remeasureBrand);
-    logo?.addEventListener('error', remeasureBrand);
+    scope.on(logo, 'load', remeasureBrand);
+    scope.on(logo, 'error', remeasureBrand);
     syncBrand();
   }
   const cards = [...document.querySelectorAll('.project')];
   const status = document.getElementById('project-status');
   const updateCount = () => { if (status) status.textContent = words.count(cards.filter(c => !c.hidden).length); };
   updateCount();
-  document.querySelectorAll('[data-filter]').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('[data-filter]').forEach(btn => scope.on(btn, 'click', () => {
     const type = btn.dataset.filter;
     document.querySelectorAll('[data-filter]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
     cards.forEach(c => {
@@ -83,14 +90,15 @@
   const reveal = [...document.querySelectorAll('.reveal')];
   if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
     document.documentElement.classList.add('motion-ready');
-    const obs = new IntersectionObserver(entries => entries.forEach(e => {
-      if (e.isIntersecting) { e.target.classList.add('visible'); obs.unobserve(e.target); }
-    }), { threshold: .08 });
+    const obs = scope.observe(new IntersectionObserver(entries => entries.forEach(e => {
+      if (e.isIntersecting && scope.active) { e.target.classList.add('visible'); obs.unobserve(e.target); }
+    }), { threshold: .08 }));
     reveal.forEach(e => obs.observe(e));
   } else reveal.forEach(e => e.classList.add('visible'));
 
   // Dil geçişi: toplam sayfa yüksekliği değil, aynı bölüm/kart içindeki okuma yeri.
   // Ayrı TR/EN adresleri ve normal yeni-sekme davranışı korunur.
+  let capture = () => null, restore = () => {};
   const dilLinkleri = [...document.querySelectorAll('.language-link')];
   if (dilLinkleri.length) {
     const anahtar = 'portfolio-language-position';
@@ -117,8 +125,10 @@
         filtre: document.querySelector('[data-filter][aria-pressed="true"]')?.dataset.filter,
         acik: [...document.querySelectorAll('.project details')].flatMap((e, i) => e.open ? [i] : []) };
     };
-    dilLinkleri.forEach(link => link.addEventListener('click', e => {
+    capture = konum;
+    dilLinkleri.forEach(link => scope.on(link, 'click', e => {
       if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      if (link.hasAttribute('download') || (link.target && link.target !== '_self') || link.relList?.contains('external') || link.closest('[data-native-navigation]')) return;
       const hedef = new URL(link.href, location.href);
       if (hedef.origin !== location.origin || !['/', '/en/'].includes(hedef.pathname)) return;
       const kayit = konum();
@@ -131,18 +141,20 @@
       location.assign(hedef.href);
     }));
 
-    let kayit = null;
-    try { kayit = JSON.parse(sessionStorage.getItem(anahtar)); } catch {}
-    const gecerli = kayit?.surum === 1 && kayit.yol === location.pathname && Date.now() - kayit.zaman >= 0 && Date.now() - kayit.zaman < 30000;
-    if (gecerli) {
-      try { sessionStorage.removeItem(anahtar); } catch {}
+    let restoreSerial = 0, restoreStop = () => {};
+    scope.defer(() => restoreStop());
+    restore = kayit => {
+      if (!kayit || !scope.active) return;
+      const ticket = ++restoreSerial;
+      restoreStop();
       if (typeof kayit.filtre === 'string') [...document.querySelectorAll('[data-filter]')].find(e => e.dataset.filter === kayit.filtre)?.click();
-      if (Array.isArray(kayit.acik)) document.querySelectorAll('.project details').forEach((e, i) => { if (kayit.acik.includes(i)) e.open = true; });
+      if (Array.isArray(kayit.acik)) document.querySelectorAll('.project details').forEach((e, i) => { e.open = kayit.acik.includes(i); });
       let iptal = false;
-      const durdur = () => { iptal = true; };
-      for (const tur of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(tur, durdur, { once: true, passive: true });
+      const durdur = () => { iptal = true; restoreStop(); };
+      const stops = ['wheel', 'touchstart', 'pointerdown', 'keydown'].map(tur => scope.on(window, tur, durdur, { once: true, passive: true }));
+      restoreStop = () => stops.forEach(stop => stop());
       const uygula = () => {
-        if (iptal) return;
+        if (iptal || !scope.active || ticket !== restoreSerial) return;
         const azami = Math.max(0, document.documentElement.scrollHeight - innerHeight);
         const alan = kayit.bolum === 'footer' ? document.querySelector('.footer') : document.getElementById(kayit.bolum);
         let y = sinirla(kayit.sayfaOrani) * azami;
@@ -163,12 +175,23 @@
         scrollTo({ top: Math.max(0, Math.min(azami, y)), behavior: 'instant' });
       };
       uygula();
-      requestAnimationFrame(uygula);
-      const son = () => requestAnimationFrame(() => requestAnimationFrame(uygula));
+      scope.frame(uygula);
+      const son = () => scope.frame(() => scope.frame(uygula));
       if (document.readyState === 'complete') son();
-      else addEventListener('load', son, { once: true });
+      else scope.on(window, 'load', son, { once: true });
+    };
+    let kayit = null;
+    try { kayit = JSON.parse(sessionStorage.getItem(anahtar)); } catch {}
+    const gecerli = kayit?.surum === 1 && kayit.yol === location.pathname && Date.now() - kayit.zaman >= 0 && Date.now() - kayit.zaman < 30000;
+    if (gecerli) {
+      try { sessionStorage.removeItem(anahtar); } catch {}
+      restore(kayit);
     } else if (kayit && (kayit.yol === location.pathname || Date.now() - kayit.zaman >= 30000)) {
       try { sessionStorage.removeItem(anahtar); } catch {}
     }
   }
+  return {capture, restore};
+  };
+  runtime.define('ui', init);
+  runtime.mount('ui');
 })();

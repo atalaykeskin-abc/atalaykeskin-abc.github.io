@@ -15,12 +15,15 @@ export async function medyaURL(id){
   if(!urls.has(id))urls.set(id,(async()=>{const m=await bilgiAl(id);if(!m)throw new Error('Görsel bulunamadı.');return URL.createObjectURL(await dosyaAl(id,m));})().catch(e=>{urls.delete(id);throw e;}));return urls.get(id);
 }
 export function gorselOnizleme(img,id){
-  const yukle=()=>medyaURL(id).then(url=>{if(img.isConnected)img.src=url;}).catch(()=>{img.alt='Görsel okunamadı';});
-  if(!('IntersectionObserver'in window)){yukle();return()=>{};}
-  const io=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){io.disconnect();yukle();}},{rootMargin:'200px'});io.observe(img);return()=>io.disconnect();
+  let active=true,io=null;
+  const stop=()=>{active=false;io?.disconnect();};
+  const yukle=()=>medyaURL(id).then(url=>{if(active&&img.isConnected)img.src=url;}).catch(()=>{if(active&&img.isConnected)img.alt='Görsel okunamadı';});
+  if(!('IntersectionObserver'in window)){yukle();return stop;}
+  io=new IntersectionObserver(entries=>{if(active&&entries.some(e=>e.isIntersecting)){io.disconnect();yukle();}},{rootMargin:'200px'});io.observe(img);return stop;
 }
 export function resimleriUygula(kok=document){
-  for(const img of kok.querySelectorAll('img[data-medya]'))gorselOnizleme(img,img.dataset.medya);
+  const stops=[...kok.querySelectorAll('img[data-medya]')].map(img=>gorselOnizleme(img,img.dataset.medya));
+  return()=>stops.forEach(stop=>stop());
 }
 export async function medyaSec(){
   const dialog=el('dialog',{className:'medya-dialog'}),body=el('div',{className:'medya-grid'}),msg=el('p',{className:'msg',textContent:'Kitaplık yükleniyor…'}),search=el('input',{type:'search',placeholder:'Görsel ara',ariaLabel:'Görsel ara'});
