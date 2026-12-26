@@ -1,7 +1,10 @@
 /* Sabit WhatsApp: harici resim, yazı tipi, izleyici veya eklenti yok. */
 #whatsapp-widget{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));z-index:60;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-.wa-launch{display:flex;align-items:center;gap:12px;text-decoration:none;max-width:calc(100vw - 32px)}
-.wa-label{background:var(--surface,#fff);color:var(--ink,#102a3a);padding:12px 18px;border-radius:999px;font-size:14px;font-weight:750;box-shadow:0 6px 28px #102a3a18;border:1px solid var(--edge,#d5dfe3)}
+.wa-launch{position:relative;display:flex;align-items:center;gap:12px;text-decoration:none;max-width:calc(100vw - 32px)}
+.wa-label{position:absolute;right:calc(100% + 12px);white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transform:translateX(6px);transition:opacity .15s,transform .15s,visibility .15s;background:var(--surface,#fff);color:var(--ink,#102a3a);padding:12px 18px;border-radius:999px;font-size:14px;font-weight:750;box-shadow:0 6px 28px #102a3a18;border:1px solid var(--edge,#d5dfe3)}
+.wa-launch:focus-visible .wa-label{opacity:1;visibility:visible;transform:none}
+@media (hover:hover) and (pointer:fine){.wa-launch:hover .wa-label{opacity:1;visibility:visible;transform:none}}
+@media (prefers-reduced-motion:reduce){.wa-label{transition:none}}
 .wa-icon{display:grid;place-items:center;width:64px;height:64px;flex:none;border-radius:50%;background:#25d366;box-shadow:0 8px 26px #0e703236}
 .wa-icon svg{width:37px;height:37px;fill:none;stroke:#fff;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
 .wa-icon .wa-handset{fill:#fff;stroke:none}
@@ -28,7 +31,7 @@
 @media screen and (max-width:500px){
  #whatsapp-widget{right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom))}
  .wa-launch{gap:9px}.wa-icon{width:56px;height:56px}.wa-icon svg{width:33px;height:33px}
- .wa-label{font-size:13px;padding:11px 14px}
+ .wa-label{right:calc(100% + 9px);font-size:13px;padding:11px 14px}
  .wa-dialog{right:max(16px,env(safe-area-inset-right));bottom:calc(88px + env(safe-area-inset-bottom));max-height:calc(100dvh - 108px - env(safe-area-inset-bottom));padding:18px}
  .wa-head h2{font-size:20px}
 }
