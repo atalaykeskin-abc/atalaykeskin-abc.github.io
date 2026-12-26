@@ -4,7 +4,7 @@ import {kaynakTemizle} from '/kaynak.js?v=20261226-h04';
 const $=id=>document.getElementById(id),el=(tag,p={},...kids)=>{const n=Object.assign(document.createElement(tag),p);n.append(...kids);return n;};
 appAl();const auth=authAl();let currentUser=null,role=null,generation=0,editor=null,viewTicket=0,izin=()=>false,logoutBusy=false;
 const modules={};
-const ekranlar=['profil','site-icerik-ekrani','belgeler-ekrani','medya-ekrani','kaynak-ekrani','yetki-ekrani','siteler-ekrani','google-takvim'];
+const ekranlar=['profil','kariyer-envanteri','site-icerik-ekrani','belgeler-ekrani','medya-ekrani','kaynak-ekrani','yetki-ekrani','siteler-ekrani','google-takvim'];
 const goster=id=>['durum','giris','yetkisiz','icerik'].forEach(k=>$(k).hidden=k!==id);
 const hata=(id,e)=>{$(id).className='msg err';$(id).textContent=e.message||e.code||'İşlem tamamlanamadı.';};
 async function ekranSec(id,focus=true){
@@ -14,7 +14,8 @@ async function ekranSec(id,focus=true){
   try{history.replaceState(null,'','#'+id);}catch{}
   const current=()=>valid()&&ticket===viewTicket;
   try{
-    if(id==='site-icerik-ekrani'){const m=await import('/editor.js?v=20261226-studio1');if(current()){editor=m;await editor.editorBaslat(valid);}}
+    if(id==='kariyer-envanteri'){const m=await import('/career-inventory.js?v=20261226-inventory1');if(current()){modules.inventory=m;await m.careerInventoryBaslat(valid);}}
+    else if(id==='site-icerik-ekrani'){const m=await import('/editor.js?v=20261226-studio1');if(current()){editor=m;await editor.editorBaslat(valid);}}
     else if(id==='belgeler-ekrani'||id==='medya-ekrani'){const m=await import('/medya-panel.js?v=20261226-h04');if(current()){modules.media=m;await m.medyaPanelBaslat(valid);}}
     else if(id==='kaynak-ekrani'){const m=await import('/kaynak-panel.js?v=20261226-h04');if(current()){modules.resources=m;await m.kaynakPanelBaslat(valid);}}
     else if(id==='yetki-ekrani')await listeyiYukle();
@@ -57,7 +58,7 @@ $('ozet-yenile').onclick=async()=>{const valid=izin;if(!valid())return;const m=a
 addEventListener('hashchange',()=>ekranSec(location.hash.slice(1),false));
 onAuthStateChanged(auth,async user=>{
   const ticket=++generation;rolOnbellekTemizle();viewTicket++;izin=()=>false;currentUser=user;role=null;window.panelReady=!user;$('baglanti-hata').hidden=true;
-  editor?.editorTemizle();modules.media?.medyaPanelTemizle();modules.resources?.kaynakPanelTemizle();modules.bookmarks?.sitelerTemizle();modules.dashboard?.ozetiTemizle();kaynakTemizle();
+  modules.inventory?.careerInventoryTemizle();editor?.editorTemizle();modules.media?.medyaPanelTemizle();modules.resources?.kaynakPanelTemizle();modules.bookmarks?.sitelerTemizle();modules.dashboard?.ozetiTemizle();kaynakTemizle();
   document.querySelectorAll('dialog').forEach(d=>d.close());$('takvim-frame').removeAttribute('src');
   for(const id of ['listeGovde','dashboard-stats','bookmark-summary'])$(id).replaceChildren();
   for(const id of ['v-ad','v-mail','v-zaman','rolTag'])$(id).textContent='—';

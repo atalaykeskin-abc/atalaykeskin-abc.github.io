@@ -1,0 +1,29 @@
+/* Aşama 1: management inventory only. Public portfolio/member styles unchanged. */
+#career-inventory-root{--ci-border:var(--line,#9b8f9f);min-width:0;overflow-wrap:anywhere}
+#career-inventory-root .ci-intro p{margin:.55rem 0}
+#career-inventory-root .ci-domain-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;margin:18px 0}
+#career-inventory-root .ci-domain-card,#career-inventory-root .ci-record{border:1px solid var(--ci-border);border-radius:14px;padding:16px;min-width:0;background:var(--card,transparent)}
+#career-inventory-root h3{font-size:1.05rem;margin:0 0 10px}
+#career-inventory-root .ci-domain-card p{margin:8px 0;font-size:.94rem}
+#career-inventory-root .ci-framework{border-top:1px solid var(--ci-border);padding-top:10px}
+#career-inventory-root .ci-actions,#career-inventory-root .ci-tabs,#career-inventory-root .ci-filters,#career-inventory-root .ci-source-links{display:flex;flex-wrap:wrap;gap:10px}
+#career-inventory-root .ci-actions{margin:14px 0}
+#career-inventory-root .ci-tabs{margin:22px 0 14px}
+#career-inventory-root .ci-tabs button{padding:10px 14px;min-height:44px;border:1px solid var(--ci-border);border-radius:10px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+#career-inventory-root .ci-tabs button[aria-pressed=true]{border-width:2px;font-weight:750;background:var(--surface,rgba(130,100,160,.12))}
+#career-inventory-root .ci-filters>*{flex:1 1 210px;min-width:0;max-width:100%;min-height:44px;width:auto}
+#career-inventory-root .ci-filters input{flex-grow:2}
+#career-inventory-root .ci-filters>[hidden]{display:none!important}
+#career-inventory-root .ci-live-status{border-left:3px solid currentColor;padding:10px 14px;margin:14px 0}
+#career-inventory-root .ci-results{margin:16px 0}
+#career-inventory-root #ci-content{display:grid;gap:12px}
+#career-inventory-root .ci-record h3{margin:10px 0}
+#career-inventory-root .ci-badge{font-size:.8rem;border:1px solid var(--ci-border);border-radius:20px;padding:3px 9px}
+#career-inventory-root .ci-domain-tags{font-size:.85rem;font-weight:600}
+#career-inventory-root details{border-top:1px solid var(--ci-border);padding-top:6px}
+#career-inventory-root summary{cursor:pointer;padding:10px 0;min-height:44px}
+#career-inventory-root a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+#career-inventory-root .ci-source-links a{display:inline-flex;align-items:center;min-height:44px;padding:6px 10px;border:1px solid var(--ci-border);border-radius:8px;font-size:.9rem}
+#career-inventory-root :is(button,input,select,a,summary):focus-visible{outline:3px solid currentColor;outline-offset:3px}
+#career-inventory-root code{white-space:normal;word-break:break-all;font-size:.8rem}
+@media(max-width:600px){#career-inventory-root .ci-tabs button,#career-inventory-root .ci-actions button{width:100%}#career-inventory-root .ci-filters>*{flex-basis:100%}#career-inventory-root .ci-domain-grid{grid-template-columns:1fr}}
