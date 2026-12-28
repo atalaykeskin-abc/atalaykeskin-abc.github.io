@@ -64,6 +64,8 @@ const pages=JSON.parse($('page-data').textContent); pages[0].image=face.getAttri
 const pictures=pages.map(p=>{const image=new Image();image.decoding='async';image.src=p.image;return image;});
 const makeDot=(p,i)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',`Go to page ${i+1}: ${p.title}`);b.onclick=()=>{if(!loading&&!busy&&!drag&&i!==current)animate(i,true);};$('jump').append(b);return b;};
 const dots=pages.map(makeDot);
+let linkController=null;let activeLinkPDF=new URL('../atalay-keskin-catalogue-en.pdf',location.href).href;
+import('/catalogue-links.js?v=20261228-links1').then(async m=>{linkController=await m.catalogueLinks({book,pdfURL:activeLinkPDF,getPage:()=>current,isTurning:()=>busy||!!drag,language:'en'});}).catch(()=>{});
 let loadTicket=0;
 let current=Math.max(0,Math.min(pages.length-1,Number(location.hash.match(/page=(\d+)/)?.[1]||1)-1));
 let loading=true,busy=false,drag=null,progress=0,tilt=.12,pending=null,W=900,H=1124;
@@ -94,7 +96,7 @@ function animate(target,ok=true){
 }
 function step(direction){if(!loading&&!drag&&!busy){tilt=.13*direction;animate(current+direction,true);}}
 prev.onclick=()=>step(-1);next.onclick=()=>step(1);
-book.addEventListener('pointerdown',e=>{if(loading||busy||drag||!e.isPrimary||e.button!==0||dialog.open)return;const rect=book.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,rect};book.setPointerCapture(e.pointerId);});
+book.addEventListener('pointerdown',e=>{if(e.target.closest('a')||loading||busy||drag||!e.isPrimary||e.button!==0||dialog.open)return;const rect=book.getBoundingClientRect();drag={id:e.pointerId,x:e.clientX,y:e.clientY,rect};book.setPointerCapture(e.pointerId);});
 book.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const dx=drag.x-e.clientX,dy=e.clientY-drag.y;if(Math.abs(dx)<7)return;const d=Math.sign(dx);if(!pictures[current+d]){paint(0);return;}tilt=Math.max(-.25,Math.min(.25,((drag.y-drag.rect.top)/drag.rect.height-.5)*.42+dy/drag.rect.height*.25))*d;paint(Math.max(-1,Math.min(1,dx/drag.rect.width)));});
 book.addEventListener('pointerup',e=>{if(!drag||e.pointerId!==drag.id)return;const start=drag;drag=null;const dx=start.x-e.clientX,dy=e.clientY-start.y;if(Math.abs(dx)<7){if(Math.abs(dy)<10){tilt=.13;animate(current+(e.clientX<start.rect.left+start.rect.width/2?-1:1),true);}else render();}else animate(current+Math.sign(dx),Math.abs(dx)>start.rect.width*.13);});
 const cancel=e=>{if(drag&&drag.id===e.pointerId){drag=null;const d=Math.sign(progress);if(d)animate(current+d,false);else render();}};book.addEventListener('pointercancel',cancel);book.addEventListener('lostpointercapture',cancel);
@@ -116,6 +118,7 @@ window.addEventListener('katalog:yayin',async e=>{
  try{
   const nextPictures=urls.map(url=>{const i=new Image();i.src=url;return i;});await Promise.all(nextPictures.map(i=>i.decode()));
   await new Promise(resolve=>{const idle=()=>busy||drag?setTimeout(idle,100):resolve();idle();});if(ticket!==loadTicket)return;
+  activeLinkPDF=pdfURL;if(linkController)linkController.load(pdfURL);
   pages.splice(0,pages.length,...urls.map((image,i)=>({title:i===0?'Engineering portfolio':'Page '+(i+1),alt:'Published English catalogue, page '+(i+1),image})));
   pictures.splice(0,pictures.length,...nextPictures);$('jump').replaceChildren();dots.splice(0,dots.length,...pages.map(makeDot));current=0;loading=false;
   document.querySelector('.edition').textContent='The English edition · '+pages.length+' pages';
